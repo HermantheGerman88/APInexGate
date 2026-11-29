@@ -1,6 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { db, nowIso } from './db.js'
 import { claimPaymentSignatureOrThrow, type PaymentFlow } from './paymentSignatures.js'
+import { emitOrderPaidFireAndForget } from './svix.js'
 
 /**
  * Constant-time comparison for strings or Buffers to prevent timing attacks.
@@ -130,7 +131,7 @@ export function processCryptoPayment(input: {
   if (!signature) throw new Error('Signature is required')
   const flow = input.flow ?? 'topup'
 
-  return db.transaction(() => {
+  const result = db.transaction(() => {
     // 1. Replay prevention: atomically claim the signature across all payment flows
     claimPaymentSignatureOrThrow({
       signature,
@@ -151,4 +152,16 @@ export function processCryptoPayment(input: {
 
     return { ok: true as const, paymentId: input.paymentId, amountCents }
   }).immediate()
+
+  // Outbound order.paid: fail-open, never blocks the booking.
+  try {
+    const row = db.prepare(`SELECT order_id, provider, amount_cents, currency, payment_id, user_id FROM crypto_payments WHERE id = ?`).get(input.paymentId) as { order_id: string; provider: string; amount_cents: number; currency: string; payment_id: string | null; user_id: string } | undefined
+    if (row?.order_id) {
+      emitOrderPaidFireAndForget({ provider: row.provider || 'crypto', kind: 'topup', orderId: row.order_id, userId: row.user_id || input.userId, amountCents: Number(row.amount_cents ?? amountCents), currency: row.currency ?? null, providerPaymentId: row.payment_id || signature, occurredAt: nowIso() }, { eventId: `topup-${row.order_id}-${signature}` })
+    }
+  } catch (error) {
+    console.error('[svix] order.paid topup lookup failed', error)
+  }
+
+  return result
 }

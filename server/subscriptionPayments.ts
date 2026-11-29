@@ -4,6 +4,7 @@ import { activateSubscription, getSubscriptionPlan } from './subscriptions.js'
 import { applyOfferCents, getActiveSubscriptionOffer } from './subscriptionOffers.js'
 import { tryGrantReferralReward } from './referrals.js'
 import { levelSourceRef, recordLevelSpend } from './accountLevels.js'
+import { emitOrderPaidFireAndForget } from './svix.js'
 import { type SubscriptionPlanKey } from '../shared/subscriptions.js'
 
 type ExtraTokenPaymentRow = {
@@ -186,6 +187,11 @@ function afterCredit(result: ReturnType<typeof creditSubscriptionPayment>) {
     })
   } catch (error) {
     console.error('[levels] extra token purchase credit failed', error)
+  }
+  try {
+    emitOrderPaidFireAndForget({ provider: result.provider || 'crypto', kind: 'subscription', orderId: result.orderId, userId: result.userId, amountCents: result.amountCents, currency: 'USD', providerPaymentId: result.paymentId || result.orderId, occurredAt: new Date().toISOString() }, { eventId: 'subscription-' + result.orderId + '-' + (result.paymentId || result.orderId) })
+  } catch (error2) {
+    console.error('[svix] order.paid subscription failed', error2)
   }
 }
 

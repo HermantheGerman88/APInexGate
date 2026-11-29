@@ -3,6 +3,7 @@ import { levelSourceRef, recordLevelSpend } from './accountLevels.js'
 import { tryGrantReferralReward } from './referrals.js'
 import { getSiteLinks } from './siteLinks.js'
 import { claimPaymentSignatureOrThrow } from './paymentSignatures.js'
+import { emitOrderPaidFireAndForget } from './svix.js'
 import {
   DEFAULT_RPM_CATALOG,
   MAX_RPM,
@@ -483,6 +484,11 @@ export function creditRpmCryptoOrder(orderId: string, npPaymentId?: string | nul
       })
     } catch (error) {
       console.error('[referrals] rpm crypto reward failed', error)
+    }
+    try {
+      emitOrderPaidFireAndForget({ provider: 'crypto', kind: 'rpm', orderId: payment.order_id, userId: payment.user_id, amountCents: payment.amount_cents, currency: 'USD', providerPaymentId: payment.payment_id || payment.order_id, occurredAt: new Date().toISOString() }, { eventId: 'rpm-' + payment.order_id + '-' + (payment.id || payment.order_id) })
+    } catch (error2) {
+      console.error('[svix] order.paid rpm failed', error2)
     }
   }
 
