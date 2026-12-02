@@ -4,7 +4,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { provisionSvix, renderEnvFile } from '../scripts/svix-provision.mjs'
+import { DEFAULT_ENV_FILE, provisionSvix, renderEnvFile } from '../scripts/svix-provision.mjs'
 
 const KEY = 'testsk_provision_stub_eu'
 const SERVER = 'https://api.eu.svix.test'
@@ -169,6 +169,30 @@ test('a wrong region/key fails with guidance and never echoes the key', async ()
       return true
     },
   )
+})
+
+test('a key echoed inside a JSON error detail is redacted too', async () => {
+  const echo = async () =>
+    new Response(JSON.stringify({ detail: `invalid key ${KEY}` }), { status: 401 })
+  await assert.rejects(
+    provisionSvix({
+      apiKey: KEY,
+      serverUrl: SERVER,
+      appName: 'APInexGate',
+      eventTypes: EVENT_TYPES,
+      fetchImpl: echo,
+    }),
+    (error) => {
+      assert.equal(error.message.includes(KEY), false)
+      assert.match(error.message, /\[redacted\]/)
+      return true
+    },
+  )
+})
+
+test('the default env file is anchored at the repository root', () => {
+  assert.equal(DEFAULT_ENV_FILE.replaceAll('\\', '/').endsWith('deploy/.env.svix'), true)
+  assert.equal(DEFAULT_ENV_FILE.startsWith('/') || /^[A-Za-z]:[\\/]/.test(DEFAULT_ENV_FILE), true)
 })
 
 test('one explicit test message: synthetic payload, provider id, no customer email', async () => {

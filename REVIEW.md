@@ -10,7 +10,7 @@ Scope dieses Passes: Seite (Astro 5 + React-Inseln + Tailwind 4), `Dockerfile`,
 `deploy/nginx.conf` + `ratelimit-zones.conf` + `log-format-json.conf` +
 `http-hardening.conf` + `security-headers.conf`, `docker-compose.yml`,
 Monitoring-Overlay (`deploy/docker-compose.monitoring.yml`, `prometheus.yml`,
-`alert-rules.yml`) und Betriebshandbuch Kap. 4–5. Kein VPS-Deploy in diesem Pass.
+`alert-rules.yml`) und Betriebshandbuch Kap. 4–5. Der damalige Pass endete vor dem VPS-Deploy; aktueller Stand in N5.
 
 ## Review 02.12.2026 — Docker-Build, Svix-Region, Session
 
@@ -60,7 +60,7 @@ in der lokalen Podman-Maschine. Kein VPS-Deploy (kein SSH-Key, siehe N5).
   mit Payments-Overlay und ein Container-Start des Payments-Service sind daher
   weiterhin **nicht** belegt; nur die Site ist gebaut und gestartet.
 
-### Nicht prüfbar
+### Grenzen und VPS-Status
 
 - **N5 — VPS-Deploy: ausgeführt.** Login `ubuntu@130.61.241.203`
   mit `~/.ssh/oracle_key`; Klon `ed006cb` nach `/home/ubuntu/apinex`;
@@ -75,7 +75,7 @@ in der lokalen Podman-Maschine. Kein VPS-Deploy (kein SSH-Key, siehe N5).
 ### Verifiziert in diesem Pass
 
 - **VPS:** `docker compose build` + `up -d` auf `130.61.241.203`
-  (Docker 29.1.3, Commit `f9f976c`); `apinex-site-1` healthy, 13 Routen 200,
+  (Docker 29.1.3, Checkout `b9f3b43`, Image aus `f9f976c`); `apinex-site-1` healthy, 13 Routen 200,
   unbekannt 404, Smoke **43/43**, ~3 MiB RAM.
 - `npm run ci`: Exit 0, **0 Lint-Warnungen**, 231 Seiten, 0 `Unsupported`,
   native 270/272 (2 skipped), Payments **200/200**.

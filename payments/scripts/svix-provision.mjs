@@ -34,7 +34,11 @@ import { fileURLToPath } from 'node:url'
 export const DEFAULT_SERVER_URL = 'https://api.eu.svix.com'
 export const DEFAULT_APP_NAME = 'APInexGate'
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
+// Resolve the default env file from the repository root, not the process cwd:
+// the wrapper is documented to run from payments/ and used to fail there.
+const REPO_ROOT = resolve(SCRIPT_DIR, '..', '..')
 export const EVENT_TYPES_FILE = join(SCRIPT_DIR, 'svix-event-types.setup.json')
+export const DEFAULT_ENV_FILE = join(REPO_ROOT, 'deploy', '.env.svix')
 const REQUEST_TIMEOUT_MS = 15_000
 
 export class ProvisionError extends Error {
@@ -47,10 +51,13 @@ export class ProvisionError extends Error {
 }
 
 function safeDetail(text, apiKey) {
-  let detail = String(text || '').slice(0, 300).replaceAll(apiKey, '[redacted]')
+  // Redact before and after JSON extraction: an API error can echo the key in
+  // `detail`, and that string is what reaches the terminal/log.
+  const redact = (value) => String(value || '').replaceAll(apiKey, '[redacted]')
+  let detail = redact(text).slice(0, 300)
   try {
     const parsed = JSON.parse(text)
-    detail = String(parsed.detail || parsed.message || parsed.code || detail).slice(0, 300)
+    detail = redact(parsed.detail || parsed.message || parsed.code || detail).slice(0, 300)
   } catch {
     // keep the truncated raw text
   }
@@ -328,11 +335,11 @@ function parseArgs(argv) {
     json: false,
     appName: process.env.SVIX_APP_NAME || DEFAULT_APP_NAME,
     appId: process.env.SVIX_APP_ID || '',
-    serverUrl: process.env.SVIX_SERVER_URL || DEFAULT_SERVER_URL,
+    serverUrl: process.env.SVIX_SERVER_URL || process.env.SVIX_BASE_URL || DEFAULT_SERVER_URL,
     endpointUrl: process.env.SVIX_ENDPOINT_URL || '',
     endpointDescription: '',
     keyFile: process.env.SVIX_KEY_FILE || '',
-    envFile: 'deploy/.env.svix',
+    envFile: process.env.SVIX_ENV_FILE || DEFAULT_ENV_FILE,
     help: false,
   }
   for (let i = 0; i < argv.length; i += 1) {

@@ -6,7 +6,7 @@
 | --- | --- |
 | Host | `130.61.241.203` (Oracle Cloud, Ubuntu 24.04) |
 | Login | `ubuntu` + `~/.ssh/oracle_key` |
-| Repo | `/home/ubuntu/apinex`, Commit **`f9f976c`** |
+| Repo | `/home/ubuntu/apinex`, Checkout **`b9f3b43`** (Image aus `f9f976c`; danach nur Doku) |
 | Image | `apinex-site:latest`, **102 MB** (node:22 Build → nginx 1.27 Alpine) |
 | Container | `apinex-site-1`, `Up (healthy)`, Restart `unless-stopped` |
 | Bindung | `127.0.0.1:8080` (Port in der Oracle-Security-List **nicht** offen) |

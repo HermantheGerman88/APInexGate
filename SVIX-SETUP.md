@@ -81,7 +81,9 @@ Das Skript:
 - findet die App über `--app-name` (Default `APInexGate`) oder `--app-id`,
 - legt fehlende Event-Typen an; `409 Conflict` gilt als „schon da“ (kein Fehler),
 - schreibt `deploy/.env.svix` mit `SVIX_API_KEY`, `SVIX_APP_ID`,
-  `SVIX_SERVER_URL` (Modus 0600, gitignored, Key wird nie ausgegeben),
+  `SVIX_SERVER_URL` (gitignored, Key wird nie ausgegeben). Auf POSIX gilt
+  Modus 0600; unter Windows die ACL einmal einschränken:
+  `icacls deploy\.env.svix /inheritance:r /grant:r "%USERNAME%:F"`.
 - sendet **nur** mit `--send-test` genau eine Nachricht,
 - bricht bei falscher Region mit Hinweis ab und nennt den Key nie in Fehlern.
 

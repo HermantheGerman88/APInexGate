@@ -1,7 +1,8 @@
 # Build the static site, then serve it from an unprivileged nginx.
-# The build stage uses Debian slim (glibc) on purpose: it matches the environment
-# the lockfile's native optional dependencies were verified against, and it is the
-# only stage that runs npm. The runtime stage stays Alpine and only serves files.
+# The Debian-slim build stage is the only stage that runs npm. Server-only
+# native modules are deliberately not compiled (--ignore-scripts below): the
+# static build never imports them, and a slim image has no Python/compiler.
+# The runtime stage stays Alpine and only serves files.
 FROM node:22-bookworm-slim AS build
 WORKDIR /app
 

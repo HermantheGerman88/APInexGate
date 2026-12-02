@@ -18,5 +18,13 @@ services:
         PUBLIC_STATUS_URL: ${PUBLIC_STATUS_URL:-}
         PUBLIC_CONTACT_ENDPOINT: ${PUBLIC_CONTACT_ENDPOINT:-}
     ports:
-      - '${PORT:-8080}:8080'
+      # Loopback only: the public entry point is the TLS proxy (Caddy/Cloudflare),
+      # never a directly published 8080. Opening the firewall must not silently
+      # expose the container.
+      - '127.0.0.1:${PORT:-8080}:8080'
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
     restart: unless-stopped
