@@ -7,8 +7,8 @@ gemessen (curl, 29.11.).
 
 | Rolle | Adresse | Status |
 | --- | --- | --- |
-| Oracle Cloud ARM VPS | `130.61.241.203` | **APInex-Container healthy auf `127.0.0.1:8080`** (Checkout `b9f3b43`, Image `f9f976c`, Smoke 43/43); Port 8080 extern zu; Caddy `:80` proxyt weiter die Assistant-App. `apinex.bond` läuft über Cloudflare, nicht über diesen Container. |
-| SSH-Tunnel | `127.0.0.1:8089` | FRITZ!Box akzeptiert keine feste IP → Tunnel statt Direkt-SSH; **derzeit down** (kein Connect) |
+| Oracle Cloud ARM VPS | `130.61.241.203` | **APInex-Container healthy auf `127.0.0.1:8080`** (Checkout `a3c1e3b`, Image `f9f976c`, Smoke 43/43); Port 8080 extern zu; Caddy `:80` proxyt weiter die Assistant-App. `apinex.bond` läuft über Cloudflare, nicht über diesen Container. |
+| SSH-Tunnel | `127.0.0.1:8089` | Direkt-SSH funktioniert: `ubuntu@130.61.241.203` mit `~/.ssh/oracle_key` (verifiziert 02.12.2026). Der alte FRITZ!Box-Tunnel `:8089` ist down und nicht nötig. |
 | Hetzner IPs | `78.47.108.29`, `176.9.139.141`, `146.196.2` | Zweck offen — `olli.txt` liegt in diesem Repo nicht vor. TODO: beim Halter der Datei klären, dann hier eintragen |
 
 ## Lokale Prozesse (dieser Rechner, 29.11. gemessen)

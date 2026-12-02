@@ -1,12 +1,12 @@
 # DEPLOY-READY — APInex-Website (Stand: 02.12.2026, 23:45 UTC)
 
-**Auf dem VPS gebaut und gestartet** — nicht nur vorbereitet:
+**Staging-Container auf dem VPS gebaut und gestartet** — nicht nur vorbereitet:
 
 | Punkt | Wert |
 | --- | --- |
 | Host | `130.61.241.203` (Oracle Cloud, Ubuntu 24.04) |
 | Login | `ubuntu` + `~/.ssh/oracle_key` |
-| Repo | `/home/ubuntu/apinex`, Checkout **`b9f3b43`** (Image aus `f9f976c`; danach nur Doku) |
+| Repo | `/home/ubuntu/apinex`, Checkout **`a3c1e3b`** (Image aus `f9f976c`; danach nur Doku) |
 | Image | `apinex-site:latest`, **102 MB** (node:22 Build → nginx 1.27 Alpine) |
 | Container | `apinex-site-1`, `Up (healthy)`, Restart `unless-stopped` |
 | Bindung | `127.0.0.1:8080` (Port in der Oracle-Security-List **nicht** offen) |
@@ -41,7 +41,7 @@ Beide Fixes sind im VPS-Image `f9f976c` enthalten und dort verifiziert.
 ## Lokal verifiziert (02.12.2026)
 
 - `npm run ci`: **Exit 0**, oxlint **0 Warnungen**, Astro **231 Seiten**,
-  **0** `Unsupported file type`, native **270/272** (2 skipped),
+  **0** `Unsupported file type`, native **272/274** (2 skipped),
   Payments **200/200**.
 - `npm run typecheck` + `npm run build:server`: 0 Fehler.
 - `tests/userSession.test.ts`: **6/6** (einzeln; parallel kollidieren zwei
