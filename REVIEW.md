@@ -75,7 +75,7 @@ in der lokalen Podman-Maschine. VPS-Deploy ausgeführt (N5); die öffentliche Do
 ### Verifiziert in diesem Pass
 
 - **VPS:** `docker compose build` + `up -d` auf `130.61.241.203`
-  (Docker 29.1.3, Checkout `a3c1e3b`, Image aus `f9f976c`); `apinex-site-1` healthy, 13 Routen 200,
+  (Docker 29.1.3, Image aus `f9f976c`, Checkout `main`); `apinex-site-1` healthy, 13 Routen 200,
   unbekannt 404, Smoke **43/43**, ~3 MiB RAM.
 - `npm run ci`: Exit 0, **0 Lint-Warnungen**, 231 Seiten, 0 `Unsupported`,
   native 272/274 (2 skipped), Payments **200/200**.
