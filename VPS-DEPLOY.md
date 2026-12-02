@@ -1,5 +1,11 @@
 # VPS-Deploy (Kurzfassung)
 
+> **Status 02.12.2026:** Der Site-Container wurde auf `130.61.241.203`
+> gebaut und gestartet: Commit `f9f976c`, `apinex-site-1` healthy auf
+> `127.0.0.1:8080`, Smoke **43/43**. Port 8080 ist extern zu; Caddy `:80`
+> proxyt weiterhin die bestehende Assistant-App, `apinex.bond` läuft über
+> Cloudflare. Details: `DEPLOY-READY.md`.
+
 Stand: 25.11.2026. Ausführlich: `DEPLOYMENT.md`; Ersteinrichtung: `VPS-SETUP.md`;
 Störungen: `TROUBLESHOOTING.md`.
 

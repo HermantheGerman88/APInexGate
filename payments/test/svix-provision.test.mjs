@@ -173,7 +173,7 @@ test('a wrong region/key fails with guidance and never echoes the key', async ()
 
 test('one explicit test message: synthetic payload, provider id, no customer email', async () => {
   const fake = fakeSvix({ apps: [{ id: 'app_1', name: 'APInexGate' }] })
-  const summary = await provisionSvix({
+  await provisionSvix({
     apiKey: KEY,
     serverUrl: SERVER,
     appName: 'APInexGate',

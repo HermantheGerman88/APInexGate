@@ -7,7 +7,7 @@ gemessen (curl, 29.11.).
 
 | Rolle | Adresse | Status |
 | --- | --- | --- |
-| Oracle Cloud ARM VPS | `130.61.241.203` | Zielmaschine (Deploy + Betrieb) |
+| Oracle Cloud ARM VPS | `130.61.241.203` | **APInex-Container healthy auf `127.0.0.1:8080`** (Commit `f9f976c`, Smoke 43/43); Port 8080 extern zu; Caddy `:80` proxyt weiter die Assistant-App. `apinex.bond` läuft über Cloudflare, nicht über diesen Container. |
 | SSH-Tunnel | `127.0.0.1:8089` | FRITZ!Box akzeptiert keine feste IP → Tunnel statt Direkt-SSH; **derzeit down** (kein Connect) |
 | Hetzner IPs | `78.47.108.29`, `176.9.139.141`, `146.196.2` | Zweck offen — `olli.txt` liegt in diesem Repo nicht vor. TODO: beim Halter der Datei klären, dann hier eintragen |
 

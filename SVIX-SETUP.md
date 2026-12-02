@@ -18,6 +18,10 @@ Bereits eingerichtet und serverseitig geprüft:
   es wurde also nichts an einen Kunden ausgeliefert.
 - **Region:** `https://api.eu.svix.com`. Ein Key aus einer anderen Region
   antwortet hier `401/403`; dann `SVIX_SERVER_URL` passend setzen.
+- **VPS:** `deploy/.env.svix` ist gitignored und liegt daher **nicht** im
+  VPS-Klon. Für einen Payments-Deploy die Datei separat auf den VPS kopieren
+  (`scp deploy/.env.svix ubuntu@host:/home/ubuntu/apinex/deploy/`), sonst
+  startet der Service ohne Webhooks (Key leer = Feature aus).
 
 Der API-Key liegt **außerhalb des Repos** in der privaten Schlüsseldatei
 (hier: `OneDrive/Dokumente/svix.md`). Er wird nie in Chat, Log, Screenshot oder

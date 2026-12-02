@@ -1,74 +1,75 @@
-# DEPLOY-READY — APInex-Website (Stand: 02.12.2026)
+# DEPLOY-READY — APInex-Website (Stand: 02.12.2026, 23:45 UTC)
 
-Deploy-fertig, aber **nicht deployed**: Docker ist auf diesem Rechner nicht
-installiert (die frühere Cloud-Sandbox hatte keinen nutzbaren Daemon, die
-gemappte VPS-VM antwortete mit 502). Astro-/Gate-Build und Browser-Checks
-wurden lokal verifiziert; die Docker-/Compose-Prüfungen unten stammen aus der
-früheren Cloud-Sandbox. Ein echter Docker-Build/VPS-Deploy bleibt offen.
+**Auf dem VPS gebaut und gestartet** — nicht nur vorbereitet:
 
-## Was deploy-fertig im Workspace liegt (uncommitted, kein Push)
+| Punkt | Wert |
+| --- | --- |
+| Host | `130.61.241.203` (Oracle Cloud, Ubuntu 24.04) |
+| Login | `ubuntu` + `~/.ssh/oracle_key` |
+| Repo | `/home/ubuntu/apinex`, Commit **`f9f976c`** |
+| Image | `apinex-site:latest`, **102 MB** (node:22 Build → nginx 1.27 Alpine) |
+| Container | `apinex-site-1`, `Up (healthy)`, Restart `unless-stopped` |
+| Bindung | `127.0.0.1:8080` (Port in der Oracle-Security-List **nicht** offen) |
+| Smoke | **43/43** gegen `http://127.0.0.1:8080` |
+| Routen | `/`, `/models?group=free`, `/pricing`, `/compare`, `/contact`, `/status`, `/de`, `/zh`, `/docs/quickstart`, `/docs/rate-limits`, `/credit`, `/robots.txt`, `/sitemap-index.xml` → **200**; unbekannt → **404** |
+| Log | JSON-Zeile pro Request (`json_analytics`), `limit_req: PASSED` im Normalbetrieb |
+| RAM | ~3 MiB im Leerlauf |
 
-- Astro-5-Static-Site (`src/`, `dist/` frisch gebaut 02.12.2026, **231 Seiten**,
-  EN/DE/ZH), `Dockerfile` (node:22-Build → nginxinc/nginx-unprivileged:1.27,
-  Port 8080), `docker-compose.yml` + 4 Overlays (`monitoring`,
-  `ai-tools-proxy`, `db`, `payments`).
-- Hosting-Konfigs für alle vier Static-Ziele: `wrangler.toml` + `public/_headers`
-  + `public/_redirects` (Cloudflare Pages), `netlify.toml`, `vercel.json`,
-  `.github/workflows/deploy-pages.yml` (GitHub Pages).
-- Katalog-Fallback: `scripts/sync-catalog-sources.mjs` →
-  `src/data/catalog.external.json` (472 Modelle aus OpenRouter + LiteLLM,
-  key-frei). Bugs kennt die Primärquelle, der Fallback nur Preise/Kontext.
-- Kein Tar-/`artifacts`-Transport: `scripts/assemble-image-tar.mjs` und
-  `BUILD-INFO.txt` wurden entfernt. Deployt wird ausschließlich per
-  `docker compose up -d --build` aus dem Repo.
-- `REVIEW.md` (B1/M1/L1–L6 behoben, Voll-Suite mit Werten belegt).
+**Öffentlich bleibt `apinex.bond` vorerst bei Cloudflare** (HTTP 200, nicht von
+diesem Container). Auf dem VPS hört Caddy auf `:80` und proxyt ausschließlich
+auf `127.0.0.1:3390` (bestehende Assistant-App). Die Vorlage
+`deploy/caddy/Caddyfile.apinex.bond` (Ziel `127.0.0.1:8080`) wurde **nicht**
+aktiviert, um die bestehende App nicht zu verdrängen; die Domain zeigt nicht
+auf diese IP. Für eine öffentliche VPS-Auslieferung: DNS/Cloudflare-Origin auf
+den VPS zeigen, Port 80/443 in der Oracle-Security-List öffnen und den
+Caddy-Site-Block aktivieren.
 
-## Lokal verifiziert (02.12.2026, ohne Docker)
+## Build-Fehler, die erst der echte Container zeigte
 
-- `npm run ci`: Exit 0; Gate-`tsc`+Vite, Astro **231 Seiten**, **0**
-  `Unsupported file type`; native **270/272** (2 skipped), Payments **200/200**.
-- Smoke gegen den Astro-Build: **43/43** ohne `SMOKE_SKIP`, inklusive
-  `/demo`-Redirect.
-- Browser: `?group=free` → 23 Zeilen, `?q=qwen&group=free` → 1 Treffer
-  (`free/qwen-3.8-max`), keine Console-Fehler; Calculator-Deep-Link
-  `?in=20000&out=4000&req=20000` → **$192,00**; DE/ZH liefern
-  `lang="de"`/`lang="zh-CN"`.
-- Gate: `npm run build` → `dist-gate/`; `npm run preview:gate` liefert das
-  Gate-Bundle, `/pricing` rendert aus der verlegten `Pricing.tsx`.
+1. **`npm ci` starb in `node-gyp`** (`gyp ERR! find Python`): Der Build-Stage
+   installiert `better-sqlite3`, `node:22-bookworm-slim` hat aber keinen
+   Compiler. `build:site` importiert kein natives Modul → `npm ci
+   --ignore-scripts`. Frühere „Dockerfile-Lint“-Prüfungen sahen das nicht.
+2. **nginx-Restart-Loop** (`unknown log format "json_analytics"`):
+   `conf.d/*.conf` wird alphabetisch geladen; `default.conf` nutzt Format und
+   Rate-Limit-Zonen, die in `l…`/`r…`-Dateien erst danach definiert wurden.
+   Fix: `00-log-format-json.conf` und `01-ratelimit-zones.conf`; Contract-Test
+   in `tests/deployContract.test.ts`.
+
+Beide Fixes sind im VPS-Image `f9f976c` enthalten und dort verifiziert.
+
+## Lokal verifiziert (02.12.2026)
+
+- `npm run ci`: **Exit 0**, oxlint **0 Warnungen**, Astro **231 Seiten**,
+  **0** `Unsupported file type`, native **270/272** (2 skipped),
+  Payments **200/200**.
+- `npm run typecheck` + `npm run build:server`: 0 Fehler.
+- `tests/userSession.test.ts`: **6/6** (einzeln; parallel kollidieren zwei
+  Testserver auf demselben Port).
 - `dist/` (Site) und `dist-gate/` (Gate) sind getrennt; `dist-gate` ist
   ignoriert und vom Docker-Build ausgeschlossen.
 
-## Historisch in der Cloud-Sandbox verifiziert
+## Overlays / Secrets
 
-- `npm run typecheck`: 0 Fehler / 0 Warnungen / 0 Hinweise (62 Dateien).
-- `docker compose config`: OK für die vier Kombinationen Basis, Monitoring-,
-  ai-tools-proxy- und db-Overlay. Das Payments-Overlay ist ohne Docker-Daemon
-  **nicht geprüft**.
-- Dockerfile-Lint (statisch, ohne Daemon): alle 8 `COPY`-Quellen existieren,
-  alle 5 nginx-Confs vorhanden.
-- `serve dist -l 3000`: alle 13 Routen 200 (`/`, `/models`, `/de/models`,
-  `/zh/models`, `/pricing`, `/compare`, `/contact`, `/docs`, `/status`, `/de`,
-  `/docs-index.json`, `/robots.txt`, `/429`).
+- **Site:** keine Secrets nötig; Build-Args (`PUBLIC_*`) sind öffentlich und
+  stehen in `docker-compose.yml`.
+- **Payments:** `deploy/.env.payments` (Stripe/NOWPayments) fehlt weiterhin;
+  das Overlay ist daher **nicht** gestartet/getestet. Svix-Werte liegen lokal
+  in `deploy/.env.svix` (gitignored, vom Provisioning-Skript geschrieben) und
+  müssen für einen Payments-Deploy auf den VPS kopiert werden.
+- **DB:** `deploy/.env.db` fehlt; `docker-compose.db.yml` validiert dank
+  `required: false`, startet aber ohne Passwort nicht.
 
-## VPS-Ablauf (auf dem VPS)
+## Update / Rollback auf dem VPS
 
 ```sh
-docker compose up -d --build        # einziger Deploy-Weg, kein Tar-Fallback
-nginx -t                            # kein Binary in der Cloud, dort prüfen
-# Flood-429-Test, docker-logs-JSON-Check, Prometheus-Targets (up{job="nginx"}==1)
-# gegen REVIEW.md abhaken
+cd /home/ubuntu/apinex
+git pull --ff-only
+PORT=8080 docker compose up -d --build
+docker compose ps                                  # running (healthy)
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8080/
 ```
 
-## Fehlende VPS-Infos (bitte liefern)
-
-1. **Host/IP** des VPS + **SSH-User/Key** (wer darf deployen?).
-2. **Domain/DNS**: zeigt `apinex.bond` (und ggf. `api.`/`app.`) bereits auf den VPS?
-3. **Ports/Firewall**: 80/443 offen? UFW-Regeln? TLS-Terminierung (Caddy/Traefik/nginx auf dem Host)?
-4. **Build-Args** (`PUBLIC_*`): Defaults aus `.env.example` übernehmen oder
-   anpassen (`PUBLIC_SITE_URL`, `PUBLIC_API_BASE_URL`, `PUBLIC_APP_URL`,
-   `PUBLIC_CONTACT_ENDPOINT`, Analytics)?
-5. **Secrets** (nur falls Overlays genutzt werden): `deploy/.env.db`
-   (POSTGRES_*), `deploy/.env.payments` (Stripe/NOWPayments/Svix),
-   `deploy/.env.offsite` (Backups); sonst nichts nötig — die Site ist statisch
-   und braucht keine DB.
-6. **Monitoring-Ziel**: Prometheus/Grafana/Alertmanager auf dem VPS oder extern?
+Rollback: `git checkout <vorheriger-commit> && PORT=8080 docker compose up -d --build`.
+Der Tar-/`artifacts`-Transport bleibt stillgelegt; deployt wird ausschließlich
+per `docker compose up -d --build` aus dem Repo.
