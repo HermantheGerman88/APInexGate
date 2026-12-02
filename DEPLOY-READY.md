@@ -42,7 +42,7 @@ Beide Fixes sind im VPS-Image `f9f976c` enthalten und dort verifiziert.
 
 - `npm run ci`: **Exit 0**, oxlint **0 Warnungen**, Astro **231 Seiten**,
   **0** `Unsupported file type`, native **272/274** (2 skipped),
-  Payments **200/200**.
+  Payments **202/202**.
 - `npm run typecheck` + `npm run build:server`: 0 Fehler.
 - `tests/userSession.test.ts`: **6/6** (einzeln; parallel kollidieren zwei
   Testserver auf demselben Port).

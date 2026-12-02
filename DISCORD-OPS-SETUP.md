@@ -76,7 +76,7 @@ max. 2 s). Im laufenden Service steht jeder endgültige Fehlschlag danach als
 keinen Zähler und zeigt das Ergebnis nur in seiner Ausgabe. Danach
 Shell-History-Eintrag mit URL löschen (`history -d`).
 
-Echte Prüfung danach: `node --test` (200 Tests; die fünf `opsAlerts`-Tests
+Echte Prüfung danach: `node --test` (202 Tests; die fünf `opsAlerts`-Tests
 decken disabled ohne Fetch, Trunkierung auf 2000 Zeichen, genau einen
 429-Retry nach `retry_after`, gekappte Wartezeit samt gezähltem
 `rate_limited`-Fehler und „kein Retry bei 500/Timeout/Netzwerk" ab).
