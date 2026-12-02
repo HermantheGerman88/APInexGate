@@ -35,6 +35,14 @@ in der lokalen Podman-Maschine. Kein VPS-Deploy (kein SSH-Key, siehe N5).
   (Default `https://api.eu.svix.com`) in beiden Emittern + Config-Validierung;
   `deploy/.env.svix` wird als optionales Compose-Env-File geladen.
 
+- **B9 — nginx startete im Container nicht: `unknown log format "json_analytics"`.**
+  `conf.d/*.conf` wird alphabetisch geladen; `default.conf` (d) nutzt das
+  Format aus `log-format-json.conf` (l) und die Zonen aus
+  `ratelimit-zones.conf` (r) — beide waren beim Parsen noch nicht definiert.
+  Der Container lief in einen Restart-Loop. **Fix:** Ziele als
+  `00-log-format-json.conf` und `01-ratelimit-zones.conf` kopieren
+  (Ladereihenfolge), plus Contract-Test in `tests/deployContract.test.ts`.
+
 ### Medium
 
 - **M4 — Zwei Emitter für dasselbe Event.** Der Gate-Server sendet `order.paid`
@@ -53,13 +61,15 @@ in der lokalen Podman-Maschine. Kein VPS-Deploy (kein SSH-Key, siehe N5).
 
 ### Nicht prüfbar
 
-- **N5 — VPS-Deploy.** `130.61.241.203` ist per SSH erreichbar, aber
-  `root`, `opc`, `ubuntu`, `debian` und `deploy` lehnen alle vorhandenen
-  Keys ab (`Permission denied (publickey)`). Port 80 dort liefert eine
-  **andere** App (Caddy, „Assistant Retrieval“), nicht APInex. Der öffentliche
-  Host `apinex.bond` läuft hinter Cloudflare und wurde in diesem Pass nicht
-  angefasst. Ohne SSH-Key/User ist der VPS-Schritt blockiert; die Befehle
-  stehen in `VPS-DEPLOY.md`/`DEPLOY-GUIDE.md`.
+- **N5 — VPS-Deploy: ausgeführt.** Login `ubuntu@130.61.241.203`
+  mit `~/.ssh/oracle_key`; Klon `ed006cb` nach `/home/ubuntu/apinex`;
+  `docker compose build` + `up -d` auf Port 8080. Der Container lief zuerst
+  in einen Restart-Loop (B9), nach dem Fix healthy. **Öffentlich bleibt
+  `apinex.bond` vorerst bei Cloudflare:** Caddy auf dem VPS hört auf `:80`
+  und proxyt ausschließlich auf `127.0.0.1:3390` (Assistant Retrieval). Die
+  Vorlage `deploy/caddy/Caddyfile.apinex.bond` (Ziel `127.0.0.1:8080`)
+  wurde **nicht** aktiviert, um die bestehende App nicht zu verdrängen; die
+  Domain zeigt nicht auf diese IP.
 
 ### Verifiziert in diesem Pass
 

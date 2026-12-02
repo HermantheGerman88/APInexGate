@@ -35,11 +35,15 @@ COPY deploy/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
 # Rate-limit zones (http context). Must ship with the server file above:
 # default.conf references the zone names, nginx refuses to start without them.
-COPY deploy/ratelimit-zones.conf /etc/nginx/conf.d/ratelimit-zones.conf
+# Prefix 00-/01- is load order, not style: conf.d/*.conf is included
+# alphabetically and default.conf (d) references both the zone names and the
+# json_analytics format. Unprefixed files (l/r) load after it and nginx exits
+# with "unknown log format" / "unknown limit_req_zone".
+COPY deploy/ratelimit-zones.conf /etc/nginx/conf.d/01-ratelimit-zones.conf
 # http-level hardening (version disclosure off).
 COPY deploy/http-hardening.conf /etc/nginx/conf.d/http-hardening.conf
 # Structured JSON access log format, referenced by default.conf.
-COPY deploy/log-format-json.conf /etc/nginx/conf.d/log-format-json.conf
+COPY deploy/log-format-json.conf /etc/nginx/conf.d/00-log-format-json.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 
 EXPOSE 8080

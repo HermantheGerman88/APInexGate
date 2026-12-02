@@ -94,6 +94,19 @@ test('the payments image build context contains the service and the migrations',
 
 test('the site image builds the Astro site, not the gate bundle', () => {
   const dockerfile = read('Dockerfile')
+  // conf.d/*.conf is included alphabetically. default.conf uses the JSON log
+  // format and the rate-limit zones, so both files must sort before it — this
+  // exact ordering bug made the container restart-loop on the VPS.
+  assert.match(
+    dockerfile,
+    /COPY deploy\/log-format-json\.conf \/etc\/nginx\/conf\.d\/00-log-format-json\.conf/,
+    'log_format muss als 00-… vor default.conf geladen werden',
+  )
+  assert.match(
+    dockerfile,
+    /COPY deploy\/ratelimit-zones\.conf \/etc\/nginx\/conf\.d\/01-ratelimit-zones\.conf/,
+    'limit_req_zone muss als 01-… vor default.conf geladen werden',
+  )
   assert.match(dockerfile, /RUN npm run build:site/, 'Dockerfile muss build:site ausführen (build ist der Gate-Bundle)')
   assert.match(dockerfile, /COPY --from=build \/app\/dist \/usr\/share\/nginx\/html/, 'nginx muss das Astro-dist erhalten')
 
