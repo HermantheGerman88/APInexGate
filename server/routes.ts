@@ -440,6 +440,36 @@ export async function registerRoutes(app: FastifyInstance) {
     }
   })
 
+type CatalogModelRow = {
+  id: string
+  provider: string
+  name: string
+  context_window: string
+  token_weight: number
+  input_price_micros: number
+  output_price_micros: number
+  sort_order: number
+  tags_json: string
+}
+
+function serializeCatalogModel(row: CatalogModelRow, health: string, extra: Record<string, unknown> = {}) {
+  const tags = parseJson<string[]>(row.tags_json)
+  return {
+    id: row.id,
+    provider: normalizeProviderName(row.provider),
+    name: row.name,
+    contextWindow: row.context_window,
+    weight: row.token_weight,
+    levelWeight: row.provider === 'Free' || row.id.startsWith('free/'),
+    ...catalogPrices(row),
+    ...extra,
+    tags,
+    supportsTools: tags.includes('tools'),
+    supportsVision: tags.includes('vision'),
+    health,
+  }
+}
+
   app.get('/api/public/models', async () => {
     const rows = db
       .prepare(
@@ -463,17 +493,7 @@ export async function registerRoutes(app: FastifyInstance) {
       tags_json: string
     }>
     const { health, healthCheckedAt } = await catalogHealthById()
-    const models = rows.map((row) => ({
-      id: row.id,
-      provider: normalizeProviderName(row.provider),
-      name: row.name,
-      contextWindow: row.context_window,
-      weight: null,
-      levelWeight: row.provider === 'Free' || row.id.startsWith('free/'),
-      ...catalogPrices(row),
-      tags: parseJson<string[]>(row.tags_json),
-      health: health[row.id] ?? 'no_data',
-    }))
+    const models = rows.map((row) => serializeCatalogModel(row, health[row.id] ?? 'no_data'))
     const paidPrices = models.map((model) => model.dollarsPer1M).filter((price) => price > 0)
     return {
       models,
@@ -848,7 +868,20 @@ export async function registerRoutes(app: FastifyInstance) {
     return { ok: true }
   })
 
+  app.get('/api/user/session', async (request, reply) => {
+    reply.header('Cache-Control', 'no-store')
+    const user = getCustomerSessionUser(request)
+    if (!user) return { authenticated: false, user: null, expiresAt: null }
+    const pub = loadPublicUserById(user.id) ?? publicUser(user)
+    return {
+      authenticated: true,
+      user: pub,
+      expiresAt: user.expiresAt,
+    }
+  })
+
   app.get('/api/user/me', async (request, reply) => {
+    reply.header('Cache-Control', 'no-store')
     const user = requireCustomer(request, reply)
     if (!user) return
     const pub = loadPublicUserById(user.id) ?? publicUser(user)
@@ -1234,18 +1267,11 @@ export async function registerRoutes(app: FastifyInstance) {
     }>
     const { health, healthCheckedAt } = await catalogHealthById()
     const discounts = liveDiscountMap(user.id)
-    const models = rows.map((row) => ({
-      id: row.id,
-      provider: normalizeProviderName(row.provider),
-      name: row.name,
-      contextWindow: row.context_window,
-      weight: null,
-      levelWeight: row.provider === 'Free' || row.id.startsWith('free/'),
-      ...catalogPrices(row),
-      eventDiscountPct: discounts.get(row.id) ?? null,
-      tags: parseJson<string[]>(row.tags_json),
-      health: health[row.id] ?? 'no_data',
-    }))
+    const models = rows.map((row) =>
+      serializeCatalogModel(row, health[row.id] ?? 'no_data', {
+        eventDiscountPct: discounts.get(row.id) ?? null,
+      }),
+    )
     return { models, healthCheckedAt }
   })
 

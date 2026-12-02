@@ -1,0 +1,241 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import Container from '@/components/Container.astro'
+import Badge from '@/components/Badge.astro'
+import SectionHeading from '@/components/SectionHeading.astro'
+import { models, catalogMeta, cheapestPaid, effectiveInput, effectiveOutput, formatPrice } from '@/data/catalog'
+import { site, appLinks } from '@/data/site'
+
+const paid = [...models]
+  .filter((model) => model.group === 'paid')
+  .sort((a, b) => a.provider.localeCompare(b.provider) || (effectiveInput(a) ?? 0) - (effectiveInput(b) ?? 0))
+
+const cheapest = cheapestPaid[0]
+const tiers = [
+  { name: 'Free', price: '$0', note: 'No card', body: 'Free-group models, a dashboard key and usage view. Enough to build and test against real frontier models.', cta: { label: 'Create account', href: appLinks.register } },
+  { name: 'Pay as you go', price: cheapest ? formatPrice(effectiveInput(cheapest)) : '$0.04', suffix: 'from / 1M', note: 'Metered', body: 'Every model in the catalog, billed per token with separate input and output prices. No monthly minimum.', cta: { label: 'See models', href: '/models' }, featured: true },
+  { name: 'Subscription', price: '$5', suffix: 'to $100 / month', note: 'Flat quota', body: 'A monthly quota instead of per-token invoices, including access to subscription-only models.', cta: { label: 'View plans', href: `${site.appUrl}/subscriptions` } },
+  { name: 'Enterprise', price: 'Custom', note: 'Contract', body: 'Dedicated capacity, private deployment, DPA and security review, invoice billing.', cta: { label: 'Contact sales', href: '/contact' } },
+]
+
+const faqs = [
+  {
+    q: 'How is a request priced?',
+    a: 'Input tokens and output tokens are priced separately per 1M tokens. A request with 10,000 input and 1,000 output tokens on a $0.30 input / $0.30 output model costs $0.0033. Current prices are on every model page and in the catalog.',
+  },
+  {
+    q: 'Are free models really free?',
+    a: `Yes, per token. The ${catalogMeta.freeCount} models in the free group (IDs starting with free/) have a price of zero. A quota weight is attached to free-group requests, so throughput and daily limits still apply.`,
+  },
+  {
+    q: 'Do I need a card to start?',
+    a: 'No. An account and a generated key are enough for the free group. Add credit only when you want metered models or a subscription.',
+  },
+  {
+    q: 'What happens when I reach the subscription quota?',
+    a: 'The dashboard shows the quota and its reset date. Further requests either fall back to pay-as-you-go credit or stop, depending on the plan settings shown there.',
+  },
+  {
+    q: 'Do you charge for failed requests?',
+    a: 'You are billed for tokens the upstream provider reports. Gateway-side rejections (bad authentication, unknown model, invalid payload) produce no token charge.',
+  },
+  {
+    q: 'Can I get an invoice and a DPA?',
+    a: 'Enterprise engagements are invoiced and come with a DPA, a subprocessor list and a security questionnaire. Ask for the procurement pack via the contact form.',
+  },
+]
+
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((faq) => ({
+    '@type': 'Question',
+    name: faq.q,
+    acceptedAnswer: { '@type': 'Answer', text: faq.a },
+  })),
+}
+
+const offersJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'OfferCatalog',
+  name: 'APInex pricing',
+  url: `${site.url}/pricing`,
+  itemListElement: tiers.map((tier) => ({
+    '@type': 'Offer',
+    name: tier.name,
+    priceCurrency: 'USD',
+    description: tier.body,
+  })),
+}
+---
+<BaseLayout
+  title="Pricing — free tier, per-token and subscriptions"
+  description="Free models, pay-as-you-go pricing from $0.04 per 1M tokens, monthly subscriptions from $5 to $100, and enterprise contracts with dedicated capacity."
+  path="/pricing"
+  alternates={[
+    { locale: 'en', href: `${site.url}/pricing` },
+    { locale: 'de', href: `${site.url}/de/pricing` },
+    { locale: 'zh', href: `${site.url}/zh/pricing` },
+  ]}
+  jsonLd={[faqJsonLd, offersJsonLd]}
+>
+  <section class="relative overflow-hidden border-b border-line">
+    <div class="pointer-events-none absolute inset-0 grid-lines opacity-50" aria-hidden="true"></div>
+    <Container width="wide" class="relative py-14 sm:py-16">
+      <p class="eyebrow">Pricing</p>
+      <h1 class="mt-3 max-w-3xl text-balance text-[2.1rem] font-semibold leading-[1.08] tracking-[-0.035em] text-fg sm:text-[2.8rem]">
+        Free to try. Metered when you ship. Flat when you want predictability.
+      </h1>
+      <p class="mt-4 max-w-2xl text-pretty text-[0.98rem] leading-relaxed text-muted">
+        One account covers the whole catalog. Free-group models cost nothing, metered models are
+        billed per token, and subscriptions swap invoices for a monthly quota.
+      </p>
+      <div class="mt-6 flex flex-wrap gap-2">
+        <Badge tone="brand" dot>{catalogMeta.freeCount} free models</Badge>
+        <Badge tone="neutral">No card to start</Badge>
+        <Badge tone="info">Prices in USD</Badge>
+      </div>
+      <div class="mt-5">
+        <a href="/credit" class="btn btn-primary">Top up credit</a>
+      </div>
+    </Container>
+  </section>
+
+  <Container width="wide" class="py-12">
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {tiers.map((tier) => (
+        <div class={`card depth flex flex-col p-6 ${tier.featured ? 'ring-1 ring-brand/30' : ''}`}>
+          <div class="flex items-center justify-between">
+            <h2 class="text-[0.95rem] font-semibold text-fg">{tier.name}</h2>
+            {tier.featured && <Badge tone="brand">Pay per use</Badge>}
+          </div>
+          <p class="mt-4 flex flex-wrap items-baseline gap-1">
+            <span class="money text-[1.9rem] font-medium leading-none text-fg">{tier.price}</span>
+            {tier.suffix && <span class="text-[0.76rem] text-faint">{tier.suffix}</span>}
+          </p>
+          <p class="mt-1 text-[0.72rem] uppercase tracking-[0.12em] text-faint">{tier.note}</p>
+          <p class="mt-4 flex-1 text-[0.86rem] leading-relaxed text-muted">{tier.body}</p>
+          <a href={tier.cta.href} class={`btn mt-5 w-full ${tier.featured ? 'btn-primary' : 'btn-secondary'}`}>{tier.cta.label}</a>
+        </div>
+      ))}
+    </div>
+
+    <!-- Metered table -->
+    <section class="mt-14" aria-labelledby="metered">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 id="metered" class="text-[1.15rem] font-semibold tracking-[-0.02em] text-fg">Metered models</h2>
+          <p class="mt-1 text-[0.86rem] text-muted">USD per 1M tokens. Discounts shown where the catalog publishes them.</p>
+        </div>
+        <a href="/models" class="text-[0.82rem] text-brand-text hover:underline">Full catalog →</a>
+      </div>
+
+      <div class="mt-5 overflow-hidden rounded-card border border-line">
+        <div class="overflow-x-auto scrollbar-thin">
+          <table class="w-full border-collapse text-left text-[0.85rem]">
+            <caption class="sr-only">Pay-as-you-go prices per million tokens</caption>
+            <thead>
+              <tr class="border-b border-line bg-surface-2/70 text-[0.66rem] uppercase tracking-[0.12em] text-faint">
+                <th scope="col" class="px-4 py-3 font-medium">Model</th>
+                <th scope="col" class="px-4 py-3 font-medium">Provider</th>
+                <th scope="col" class="px-4 py-3 text-right font-medium">Input / 1M</th>
+                <th scope="col" class="px-4 py-3 text-right font-medium">Output / 1M</th>
+                <th scope="col" class="px-4 py-3 text-right font-medium">Context</th>
+              </tr>
+            </thead>
+            <tbody>
+              {paid.map((model) => {
+                const hasDiscount = model.discountInputPer1M !== null && model.discountInputPer1M !== model.inputPer1M
+                return (
+                  <tr class="border-b border-line/70 last:border-0 hover:bg-(--hover)">
+                    <td class="px-4 py-3">
+                      <a href={`/models/${model.slug}`} class="font-medium text-fg hover:text-brand-text">{model.name}</a>
+                      <code class="ml-2 font-mono text-[0.68rem] text-faint">{model.id}</code>
+                    </td>
+                    <td class="px-4 py-3 text-muted">{model.provider}</td>
+                    <td class="money px-4 py-3 text-right text-fg">
+                      {hasDiscount ? (
+                        <span class="flex items-baseline justify-end gap-1.5">
+                          <span class="text-brand-text">{formatPrice(effectiveInput(model))}</span>
+                          <span class="text-[0.68rem] text-faint line-through">{formatPrice(model.inputPer1M)}</span>
+                        </span>
+                      ) : (
+                        formatPrice(effectiveInput(model))
+                      )}
+                    </td>
+                    <td class="money px-4 py-3 text-right text-fg">{formatPrice(effectiveOutput(model))}</td>
+                    <td class="px-4 py-3 text-right text-muted">{model.contextWindow}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="mt-3 text-[0.75rem] text-faint">
+        {catalogMeta.count} models total, including {catalogMeta.freeCount} free-group models listed on the
+        <a href="/models?group=free" class="underline hover:text-muted">catalog page</a>. Prices come from the public catalog snapshot of {catalogMeta.generatedAt.slice(0, 10)}.
+      </p>
+    </section>
+
+    <!-- Subscriptions -->
+    <section class="mt-14" aria-labelledby="subscriptions">
+      <SectionHeading
+        eyebrow="Subscriptions"
+        title="Predictable monthly quota from $5 to $100"
+        description="If your usage is steady, a subscription replaces per-token invoices with one monthly amount. Tiers at $5, $10, $20, $30 and $100; the current quota and included models are shown in the dashboard before you pay."
+      />
+      <div class="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        {['$5', '$10', '$20', '$30', '$100'].map((price, index) => (
+          <div class="card-soft depth p-4">
+            <p class="money text-lg text-fg">{price}<span class="text-[0.72rem] text-faint">/mo</span></p>
+            <p class="mt-1 text-[0.72rem] text-faint">{index === 4 ? 'Largest monthly quota' : 'Monthly quota'}</p>
+          </div>
+        ))}
+      </div>
+      <div class="mt-5 flex flex-wrap gap-3">
+        <a href={`${site.appUrl}/subscriptions`} class="btn btn-primary">Open subscription plans</a>
+        <a href="/contact" class="btn btn-secondary">Ask about volume pricing</a>
+      </div>
+    </section>
+
+    <!-- Enterprise -->
+    <section class="mt-14">
+      <div class="card depth p-7 sm:p-8">
+        <div class="grid gap-6 lg:grid-cols-[1.4fr_1fr] lg:items-center">
+          <div>
+            <p class="eyebrow">Enterprise</p>
+            <h2 class="mt-2 text-[1.4rem] font-semibold tracking-[-0.025em] text-fg">Capacity, deployment and paperwork</h2>
+            <p class="mt-3 text-[0.9rem] leading-relaxed text-muted">
+              Dedicated throughput, private or self-hosted deployment, DPA, subprocessors and a
+              security questionnaire. We scope each engagement and state the contractual terms in
+              writing — no certifications we cannot show.
+            </p>
+          </div>
+          <div class="flex flex-col gap-2">
+            <a href="/enterprise" class="btn btn-secondary">Enterprise overview</a>
+            <a href="/contact" class="btn btn-primary">Contact sales</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="mt-14" aria-labelledby="billing-faq">
+      <h2 id="billing-faq" class="text-[1.15rem] font-semibold tracking-[-0.02em] text-fg">Billing questions</h2>
+      <div class="mt-5 divide-y divide-line border-y border-line">
+        {faqs.map((faq) => (
+          <details class="group py-4">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-[0.93rem] font-medium text-fg">
+              {faq.q}
+              <svg viewBox="0 0 24 24" class="size-4 shrink-0 text-faint transition-transform group-open:rotate-45" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+              </svg>
+            </summary>
+            <p class="mt-3 pr-8 text-[0.88rem] leading-relaxed text-muted">{faq.a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  </Container>
+</BaseLayout>

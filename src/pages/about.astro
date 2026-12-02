@@ -1,0 +1,129 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import Container from '@/components/Container.astro'
+import SectionHeading from '@/components/SectionHeading.astro'
+import { catalogMeta, models } from '@/data/catalog'
+import { site, appLinks } from '@/data/site'
+
+const principles = [
+  {
+    title: 'The gateway should be boring',
+    body: 'Authentication, routing, metering and the OpenAI shape are solved problems. Our job is to keep them boring while the models change underneath.',
+  },
+  {
+    title: 'No lock-in, including ours',
+    body: 'The core is MIT-licensed and self-hostable. If our hosting stops being the best option for you, you can leave with your deployment intact.',
+  },
+  {
+    title: 'Numbers from the source',
+    body: 'Prices, context windows and capabilities on this site are generated from the public catalog endpoint. A marketing page should not be able to drift from the API.',
+  },
+  {
+    title: 'Say what is true',
+    body: 'No invented certifications, no borrowed logos, no uptime theatre. Where a claim needs a contract, we point at the contract.',
+  },
+]
+---
+<BaseLayout
+  title="About — why APInex exists"
+  description="APInex is a model gateway built on the open-source APInexGate project: one OpenAI-compatible endpoint for frontier models, with an honest free tier and no lock-in."
+  path="/about"
+  alternates={[
+    { locale: 'en', href: `${site.url}/about` },
+    { locale: 'de', href: `${site.url}/de/about` },
+    { locale: 'zh', href: `${site.url}/zh/about` },
+  ]}
+>
+  <section class="border-b border-line">
+    <Container width="wide" class="py-14 sm:py-20">
+      <div class="grid gap-12 lg:grid-cols-[1.2fr_0.8fr] lg:items-start">
+        <div>
+          <p class="eyebrow">About</p>
+          <h1 class="mt-3 text-balance text-[2.2rem] font-semibold leading-[1.06] tracking-[-0.035em] text-fg sm:text-[2.9rem]">
+            A model gateway, not another model
+          </h1>
+          <div class="mt-6 space-y-4 text-[0.98rem] leading-relaxed text-muted">
+            <p>
+              Teams end up integrating the same API three or four times: once per provider, each
+              with its own key, error shape and billing. Then a model gets expensive or slow, and the
+              integration work has to be repeated.
+            </p>
+            <p>
+              APInex collapses that into one endpoint. You keep the SDK you already use, choose the
+              model per request, and change your mind without a migration project. The catalog tells
+              you what each choice costs before you make it.
+            </p>
+            <p>
+              The gateway itself is open source. That is deliberate: a routing layer between you and
+              your model provider should be inspectable, and it should be possible to run it yourself
+              when your data cannot leave your network.
+            </p>
+          </div>
+          <div class="mt-8 flex flex-wrap gap-3">
+            <a href={appLinks.register} class="btn btn-primary">Start free</a>
+            <a href="/enterprise" class="btn btn-secondary">Enterprise deployments</a>
+          </div>
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-2">
+          {[
+            { label: 'Models in the catalog', value: String(catalogMeta.count) },
+            { label: 'Free-group models', value: String(catalogMeta.freeCount) },
+            { label: 'Vendor families', value: '10' },
+            { label: 'Gateway license', value: 'MIT' },
+          ].map((stat) => (
+            <div class="card depth p-5">
+              <p class="text-[0.66rem] uppercase tracking-[0.14em] text-faint">{stat.label}</p>
+              <p class="money mt-1.5 text-[1.5rem] text-fg">{stat.value}</p>
+            </div>
+          ))}
+          <div class="card-soft depth p-5 sm:col-span-2">
+            <p class="text-[0.66rem] uppercase tracking-[0.14em] text-faint">Catalog source</p>
+            <a href={catalogMeta.source} class="mt-1.5 block truncate font-mono text-[0.78rem] text-brand-text hover:underline">
+              {catalogMeta.source}
+            </a>
+            <p class="mt-2 text-[0.76rem] leading-relaxed text-faint">
+              Snapshot {catalogMeta.generatedAt.slice(0, 10)} · {models.length} models normalised at build time.
+            </p>
+          </div>
+        </div>
+      </div>
+    </Container>
+  </section>
+
+  <Container width="wide" class="py-16">
+    <SectionHeading eyebrow="Principles" title="Four rules we keep coming back to" />
+    <div class="mt-9 grid gap-4 md:grid-cols-2">
+      {principles.map((principle) => (
+        <div class="card depth p-6">
+          <h3 class="text-[1rem] font-semibold text-fg">{principle.title}</h3>
+          <p class="mt-2 text-[0.89rem] leading-relaxed text-muted">{principle.body}</p>
+        </div>
+      ))}
+    </div>
+  </Container>
+
+  <Container width="wide" class="pb-16">
+    <div class="grid gap-4 md:grid-cols-2">
+      <a href={site.repos.gate} target="_blank" rel="noreferrer noopener" class="card depth group p-6">
+        <p class="text-[0.66rem] uppercase tracking-[0.14em] text-faint">Gateway</p>
+        <p class="mt-2 font-mono text-[0.95rem] text-fg group-hover:text-brand-text">Apinex-AI/APInexGate</p>
+        <p class="mt-2 text-[0.86rem] leading-relaxed text-muted">
+          Fastify, SQLite, MIT. The service behind the hosted API.
+        </p>
+      </a>
+      <a href={site.repos.newApi} target="_blank" rel="noreferrer noopener" class="card depth group p-6">
+        <p class="text-[0.66rem] uppercase tracking-[0.14em] text-faint">Upstream</p>
+        <p class="mt-2 font-mono text-[0.95rem] text-fg group-hover:text-brand-text">QuantumNous/new-api</p>
+        <p class="mt-2 text-[0.86rem] leading-relaxed text-muted">
+          The AGPL-3.0 multi-protocol gateway APInexGate builds on.
+        </p>
+      </a>
+    </div>
+
+    <div class="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
+      <p class="text-[0.86rem] text-muted">Questions, procurement, or a bug report?</p>
+      <a href="/contact" class="btn btn-secondary">Contact us</a>
+    </div>
+  </Container>
+</BaseLayout>

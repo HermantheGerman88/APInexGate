@@ -1,0 +1,120 @@
+---
+import '@/styles/global.css'
+import '@fontsource-variable/jost'
+import '@fontsource-variable/jetbrains-mono'
+import Header from '@/components/Header.astro'
+import Footer from '@/components/Footer.astro'
+import { site } from '@/data/site'
+import type { Locale, LocaleTarget } from '@/i18n/config'
+import { htmlLang, ogLocale } from '@/i18n/config'
+
+interface Props {
+  title: string
+  description: string
+  path?: string
+  image?: string
+  noindex?: boolean
+  jsonLd?: Record<string, unknown>[]
+  locale?: Locale
+  /** Same page in each locale, for hreflang and the language switcher. */
+  alternates?: LocaleTarget[]
+}
+
+const { title, description, path = Astro.url.pathname, image = '/og.jpg', noindex = false, jsonLd = [], locale = 'en', alternates = [] } = Astro.props
+
+const fullTitle = title.includes('APInex') ? title : `${title} · APInex`
+const canonical = new URL(path, site.url).href
+const ogImage = new URL(image, site.url).href
+
+const organization = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: site.name,
+  url: site.url,
+  logo: new URL('/favicon.svg', site.url).href,
+  sameAs: [site.repos.gate, site.repos.newApi],
+}
+
+const website = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: site.name,
+  url: site.url,
+  description: site.description,
+  potentialAction: {
+    '@type': 'SearchAction',
+    target: { '@type': 'EntryPoint', urlTemplate: `${site.url}/models?q={search_term_string}` },
+    'query-input': 'required name=search_term_string',
+  },
+}
+
+const selfAlternate: LocaleTarget = { locale, href: canonical }
+const linkAlternates = alternates.length > 0 ? alternates : [selfAlternate]
+const defaultAlternate = linkAlternates.find((entry) => entry.locale === 'en') ?? selfAlternate
+
+const graph = [organization, website, ...jsonLd]
+---
+<!doctype html>
+<html lang={htmlLang[locale]}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script is:inline>
+      // Apply the stored theme before first paint so there is no flash.
+      // :root without data-theme already renders the default theme.
+      try {
+        var storedTheme = localStorage.getItem('apinex-theme')
+        if (storedTheme === 'apinex' || storedTheme === 'github-dark' || storedTheme === 'github-light') {
+          document.documentElement.dataset.theme = storedTheme
+        }
+      } catch (error) {
+        /* storage unavailable: the default theme already matches the CSS */
+      }
+    </script>
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <meta name="theme-color" content="#050b0d" />
+    <meta name="generator" content={Astro.generator} />
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:alt" content="APInex — one API for every model" />
+    <meta property="og:locale" content={ogLocale[locale]} />
+    {linkAlternates.map((entry) => (
+      <link rel="alternate" hreflang={htmlLang[entry.locale]} href={entry.href} />
+    ))}
+    <link rel="alternate" hreflang="x-default" href={defaultAlternate.href} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <script type="application/ld+json" set:html={JSON.stringify(graph)} />
+
+    {site.analytics.scriptUrl && site.analytics.siteId && (
+      <script
+        defer
+        src={site.analytics.scriptUrl}
+        data-website-id={site.analytics.siteId}
+        data-do-not-track="true"
+      />
+    )}
+  </head>
+  <body class="flex min-h-dvh flex-col">
+    <Header locale={locale} translations={alternates} />
+    <main id="main" class="flex-1">
+      <slot />
+    </main>
+    <Footer locale={locale} />
+  </body>
+</html>

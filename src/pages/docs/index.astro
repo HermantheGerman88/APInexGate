@@ -1,0 +1,145 @@
+---
+import { getCollection } from 'astro:content'
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import Container from '@/components/Container.astro'
+import DocsSearch from '@/components/DocsSearch'
+import { site, appLinks } from '@/data/site'
+
+const entries = (await getCollection('docs')).sort((a, b) => a.data.order - b.data.order)
+const sections = [...new Set(entries.map((entry) => entry.data.section))]
+
+const startHere = [
+  {
+    title: 'Quickstart',
+    href: '/docs/quickstart',
+    body: 'A key, one request against a free model, and a streaming example.',
+  },
+  {
+    title: 'Authentication',
+    href: '/docs/authentication',
+    body: 'Creating keys, storing them safely and rotating without downtime.',
+  },
+  {
+    title: 'Models and groups',
+    href: '/docs/models',
+    body: 'Free versus metered, how IDs work, and how to read the catalog.',
+  },
+  {
+    title: 'Migration guide',
+    href: '/docs/migration',
+    body: 'Two values changed, then a checklist before production traffic.',
+  },
+]
+
+const endpoints = [
+  { method: 'POST', path: '/v1/chat/completions', note: 'OpenAI Chat Completions, streaming, tools' },
+  { method: 'POST', path: '/v1/responses', note: 'OpenAI Responses API' },
+  { method: 'POST', path: '/v1/messages', note: 'Anthropic Messages API' },
+  { method: 'GET', path: '/v1/models', note: 'Models available to your key' },
+  { method: 'GET', path: '/v1/balance', note: 'Remaining credit' },
+]
+---
+<BaseLayout
+  title="Documentation — APInex"
+  description="Everything needed to use the APInex gateway: quickstart, authentication, endpoints, streaming, tool calling, errors, rate limits, migration and self-hosting."
+  path="/docs"
+  alternates={[
+    { locale: 'en', href: `${site.url}/docs` },
+    { locale: 'de', href: `${site.url}/de/docs` },
+    { locale: 'zh', href: `${site.url}/zh/docs` },
+  ]}
+>
+  <section class="relative overflow-hidden border-b border-line">
+    <div class="pointer-events-none absolute inset-0 grid-lines opacity-50" aria-hidden="true"></div>
+    <Container width="wide" class="relative py-14 sm:py-16">
+      <div class="grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+        <div>
+          <p class="eyebrow">Documentation</p>
+          <h1 class="mt-3 text-balance text-[2.2rem] font-semibold leading-[1.08] tracking-[-0.035em] text-fg sm:text-[2.8rem]">
+            One gateway. One request shape. No surprises.
+          </h1>
+          <p class="mt-4 max-w-xl text-pretty text-[0.98rem] leading-relaxed text-muted">
+            APInex speaks the OpenAI and Anthropic APIs, so the fastest path is usually the SDK you
+            already have. Change the base URL, name a model from the catalog, and go.
+          </p>
+          <div class="mt-6 flex flex-wrap gap-2">
+            <a href="/docs/quickstart" class="btn btn-primary">Quickstart</a>
+            <a href="/docs/api-reference" class="btn btn-secondary">API reference</a>
+            <a href={appLinks.register} class="btn btn-ghost">Get a key</a>
+          </div>
+        </div>
+
+        <div class="card depth p-5">
+          <p class="text-[0.7rem] uppercase tracking-[0.14em] text-faint">Base URL</p>
+          <code class="mt-2 block overflow-x-auto rounded-control border border-line-strong bg-bg px-3 py-2.5 font-mono text-[0.82rem] text-brand-text scrollbar-thin">
+            {site.apiBaseUrl}
+          </code>
+          <div class="mt-4">
+            <DocsSearch client:load />
+          </div>
+          <p class="mt-3 text-[0.74rem] leading-relaxed text-faint">
+            Search titles, sections and body text. The index is generated at build time.
+          </p>
+        </div>
+      </div>
+    </Container>
+  </section>
+
+  <Container width="wide" class="py-12">
+    <section aria-labelledby="start-here">
+      <h2 id="start-here" class="text-[1.1rem] font-semibold tracking-[-0.02em] text-fg">Start here</h2>
+      <div class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {startHere.map((item) => (
+          <a href={item.href} class="card depth group p-5 transition-colors hover:bg-raised">
+            <p class="text-[0.92rem] font-medium text-fg group-hover:text-brand-text">{item.title}</p>
+            <p class="mt-1.5 text-[0.82rem] leading-relaxed text-muted">{item.body}</p>
+            <span class="mt-3 block font-mono text-[0.7rem] text-faint">Read →</span>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <div class="mt-12 grid gap-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <section aria-labelledby="browse">
+        <h2 id="browse" class="text-[1.1rem] font-semibold tracking-[-0.02em] text-fg">Browse all pages</h2>
+        <div class="mt-5 grid gap-6 sm:grid-cols-2">
+          {sections.map((section) => (
+            <div>
+              <h3 class="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-faint">{section}</h3>
+              <ul class="mt-3 flex flex-col gap-2">
+                {entries.filter((entry) => entry.data.section === section).map((entry) => (
+                  <li>
+                    <a href={`/docs/${entry.id}`} class="group flex flex-col">
+                      <span class="text-[0.88rem] text-fg group-hover:text-brand-text">{entry.data.title}</span>
+                      <span class="text-[0.76rem] leading-snug text-faint">{entry.data.description}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section aria-labelledby="endpoint-summary">
+        <h2 id="endpoint-summary" class="text-[1.1rem] font-semibold tracking-[-0.02em] text-fg">Endpoints</h2>
+        <div class="mt-5 overflow-hidden rounded-card border border-line">
+          <ul class="divide-y divide-line">
+            {endpoints.map((endpoint) => (
+              <li class="px-4 py-3">
+                <div class="flex items-center gap-2">
+                  <span class={`rounded px-1.5 py-0.5 font-mono text-[0.62rem] ${endpoint.method === 'GET' ? 'bg-info/10 text-info' : 'bg-brand/10 text-brand-text'}`}>
+                    {endpoint.method}
+                  </span>
+                  <code class="font-mono text-[0.78rem] text-fg">{endpoint.path}</code>
+                </div>
+                <p class="mt-1 text-[0.75rem] text-faint">{endpoint.note}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <a href="/docs/api-reference" class="mt-3 block text-[0.8rem] text-brand-text hover:underline">Full API reference →</a>
+      </section>
+    </div>
+  </Container>
+</BaseLayout>

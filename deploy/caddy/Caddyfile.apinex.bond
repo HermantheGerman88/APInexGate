@@ -1,0 +1,20 @@
+# Caddy-Site für apinex.bond — Stand mit Payments-Overlay.
+# Auf dem VPS nach /etc/caddy/Caddyfile kopieren (vorher sichern),
+# dann: sudo systemctl reload caddy
+# Quelle der Regel: PAYMENTS.md §3. VPS-SETUP.md §4 enthielt nur die
+# Website-Regel — ohne den /api/payments/*-Handle davor landet alles auf
+# Port 8080 und /api/payments/health antwortet 404 statt 200.
+# Prüfung der geladenen (nicht nur dieser) Config: deploy/caddy/README.md.
+apinex.bond, www.apinex.bond {
+    handle /api/payments/* {
+        reverse_proxy 127.0.0.1:8090 {
+            # Overwrite, do not append: a client-supplied X-Forwarded-For must
+            # never become the rate-limit key.
+            header_up X-Forwarded-For {remote_host}
+            header_up X-Real-IP {remote_host}
+        }
+    }
+    handle {
+        reverse_proxy 127.0.0.1:8080
+    }
+}

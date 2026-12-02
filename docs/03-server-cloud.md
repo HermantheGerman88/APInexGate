@@ -29,8 +29,9 @@ npm run dev:site     # Marketing-Site (Astro, :3000)
 npm run dev:full     # Server + Dashboard zusammen (concurrently)
 ```
 
-Builds: `npm run build` = Website (Dockerfile/`deploy.sh` erwarten genau das),
-`npm run build:gate` = Dashboard-SPA, `npm run build:server` = `dist-server/`,
+Builds: `npm run build:site` = Website in `dist/` (Dockerfile/`deploy.sh` erwarten genau das),
+`npm run build` = Gate-Bundle (Dashboard + Server), `npm run build:gate` =
+Dashboard-SPA in `dist-gate/`, `npm run build:server` = `dist-server/`,
 `npm start` = `node dist-server/index.js`.
 
 ## VPS-Ablauf (deine Seite / opencode)

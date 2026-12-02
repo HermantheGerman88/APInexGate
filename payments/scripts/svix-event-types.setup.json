@@ -1,0 +1,7 @@
+[
+  { "name": "order.paid", "description": "Payment booked, credits added" },
+  { "name": "payment.refunded", "description": "Payment refunded" },
+  { "name": "payment.disputed", "description": "Payment disputed / chargeback opened" },
+  { "name": "payment.reinstated", "description": "Dispute resolved in merchant favor" },
+  { "name": "payment.refund_pending", "description": "Refund pending, deferred" }
+]

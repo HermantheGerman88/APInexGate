@@ -100,67 +100,12 @@
   gap: 6px;
 }
 
-.mp-meta-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .mp-head h2 {
   margin: 0;
   font-size: 24px;
   font-weight: 750;
   letter-spacing: -0.03em;
   color: #f8fafc;
-}
-
-.mp-id-badge {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 3px;
-}
-
-.mp-id-label {
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #64748b;
-}
-
-.mp-id-box {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 8px;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.35);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.mp-id-box code {
-  font-family: var(--mono, monospace);
-  font-size: 12px;
-  color: #b388ff;
-}
-
-.mp-copy {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-  border: none;
-  background: rgba(255, 255, 255, 0.06);
-  color: #cbd5e1;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.mp-copy:hover {
-  background: rgba(179, 136, 255, 0.18);
-  color: #b388ff;
 }
 
 .mp-body {
@@ -261,12 +206,37 @@
   box-sizing: border-box;
 }
 
+/* Status bars are shared visually with the Status page, but the modal owns
+   its own scoped copy so it does not import page CSS. */
 .mp-model-status-row .status-bar {
   flex: 1 1 0;
   min-width: 2px;
   max-width: none;
   height: 20px;
   border-radius: 2px;
+  background: var(--status-bar-idle);
+}
+
+.mp-model-status-row .status-bar.is-up {
+  background: var(--status-up);
+}
+
+.mp-model-status-row .status-bar.is-load {
+  background: var(--status-load);
+}
+
+.mp-model-status-row .status-bar.is-partial {
+  background: var(--status-partial);
+}
+
+.mp-model-status-row .status-bar.is-down {
+  background: var(--status-down);
+  box-shadow: 0 0 6px var(--status-down-glow);
+}
+
+.mp-model-status-row .status-bar.is-none,
+.mp-model-status-row .status-bar.is-no_data {
+  background: var(--status-none);
 }
 
 /* 2. Interactive Integration Sandbox */
@@ -291,10 +261,6 @@
   font-size: 13px;
   font-weight: 700;
   color: #f1f5f9;
-}
-
-.mp-code-icon {
-  color: #b388ff;
 }
 
 .mp-sandbox-controls {
@@ -421,34 +387,6 @@
   overflow-x: auto;
 }
 
-/* Image gallery fallback */
-.mp-gallery {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.mp-gallery figure {
-  margin: 0;
-  min-width: 0;
-}
-
-.mp-gallery img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  height: auto;
-  object-fit: cover;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.mp-gallery figcaption {
-  margin-top: 6px;
-  font-size: 11px;
-  color: #94a3b8;
-}
-
 @media (max-width: 640px) {
   .mp-root {
     padding: 10px !important;
@@ -477,26 +415,6 @@
 
   .mp-head h2 {
     font-size: 20px;
-  }
-
-  .mp-benchmark-card {
-    padding: 12px 14px;
-    gap: 10px;
-  }
-
-  .mp-benchmark-top {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
-  }
-
-  .mp-benchmark-grid {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-
-  .mp-bench-col {
-    padding: 10px 12px;
   }
 
   .mp-sandbox-header {

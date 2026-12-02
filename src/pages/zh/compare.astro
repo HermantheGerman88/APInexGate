@@ -1,0 +1,61 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import Container from '@/components/Container.astro'
+import CompareBoard from '@/components/CompareBoard'
+import { models } from '@/data/catalog'
+import { site } from '@/data/site'
+import { zh } from '@/i18n/zh'
+
+const base = site.url
+---
+<BaseLayout
+  title="模型对比 — 价格、上下文与能力"
+  description="并排对比最多四个 APInex 模型：每百万 token 的输入输出价格、上下文窗口、能力与状态。所选组合可通过 URL 分享。"
+  path="/zh/compare"
+  locale="zh"
+  alternates={[
+    { locale: 'en', href: `${base}/compare` },
+    { locale: 'de', href: `${base}/de/compare` },
+    { locale: 'zh', href: `${base}/zh/compare` },
+  ]}
+>
+  <section class="border-b border-line">
+    <Container width="wide" class="py-12 sm:py-14">
+      <p class="eyebrow">对比</p>
+      <h1 class="mt-3 max-w-2xl text-balance text-[2rem] font-semibold leading-[1.1] tracking-[-0.035em] text-fg sm:text-[2.5rem]">
+        四个模型，一张表格，一目了然
+      </h1>
+      <p class="mt-4 max-w-xl text-pretty text-[0.96rem] leading-relaxed text-muted">
+        选型无非看三件事：价格、上下文，以及模型能否调用工具或读取图片。选好候选，把 URL
+        分享给团队其他人即可。
+      </p>
+    </Container>
+  </section>
+
+  <Container width="wide" class="py-10">
+    <CompareBoard client:load models={models} strings={zh.compare} basePath="/zh/models" />
+
+    <div class="mt-10 grid gap-4 border-t border-line pt-8 md:grid-cols-3">
+      <div>
+        <h2 class="text-[0.9rem] font-semibold text-fg">同一种请求格式</h2>
+        <p class="mt-1.5 text-[0.84rem] leading-relaxed text-muted">
+          这里的每个模型都接受相同的 Chat Completions 请求体，切换只需改一行，
+          对比测试也才公平可信。
+        </p>
+      </div>
+      <div>
+        <h2 class="text-[0.9rem] font-semibold text-fg">能免费用就免费用</h2>
+        <p class="mt-1.5 text-[0.84rem] leading-relaxed text-muted">
+          先用免费分组的别名起步，代码不用动；等到质量差距值得付费时，
+          再切换到计量模型。
+        </p>
+      </div>
+      <div>
+        <h2 class="text-[0.9rem] font-semibold text-fg">数字来自目录</h2>
+        <p class="mt-1.5 text-[0.84rem] leading-relaxed text-muted">
+          价格与上下文窗口在构建时直接取自公开目录，没有任何手工填写的数字。
+        </p>
+      </div>
+    </div>
+  </Container>
+</BaseLayout>

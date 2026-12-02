@@ -4,6 +4,10 @@
 
 It gives you a ready-to-run, self-hosted AI API proxy with a modern customer dashboard, billing ledger, subscriptions, daily free-tier allowances, RPM rate-limit tiers, promo codes/vouchers, referral rewards, and a full admin panel — powered by a single **[APInex](https://apinex.bond)** upstream key.
 
+> `apinex-website/` is a legacy standalone checkout with its own `.git`, kept only
+> as a local reference. It is excluded by `.dockerignore`, and its scripts and docs
+> are not authoritative for this repository.
+
 ![Gate Storefront](./public/screenshots/storefront.png)
 
 ![Gate Admin Control Plane](./public/screenshots/admin-models.png)
@@ -38,6 +42,9 @@ cd APInexGate && cp .env.example .env
 npm install
 npm run dev:full
 ```
+
+`Apinex-AI/APInexGate` is the upstream repository; this deploy checkout's
+`origin` is `HermantheGerman88/APInexGate` (see `DEPLOY-PAGES.md`).
 
 1. Open `.env` and set a strong `ADMIN_PASSWORD`.
 2. Start the app with `npm run dev:full` (runs the Fastify API server on `http://127.0.0.1:8787` and Vite frontend on `http://127.0.0.1:5173`).
@@ -94,6 +101,7 @@ Customers authenticate with their gateway API key (`Authorization: Bearer sk-...
 | `NODE_ENV` | `development` | `development` or `production` |
 | `HOST` | `0.0.0.0` | API server bind address |
 | `PORT` | `8787` | API server port |
+| `GATE_PORT` | `8787` | Vite dev/preview proxy target; must match `PORT` |
 | `DB_PATH` | `./data/gateway.sqlite` | Path to the SQLite database file |
 | `ADMIN_PASSWORD` | *(required)* | Password for `/admin` login |
 | `SITE_NAME` | `APInexGate` | Public brand name shown across the UI |
@@ -112,11 +120,55 @@ Customers authenticate with their gateway API key (`Authorization: Bearer sk-...
 ## Production Build & Verification
 
 ```bash
-npm run build   # Type-checks and builds frontend (dist/) + server (dist-server/)
-npm start       # Starts the Fastify server
-npm test        # Runs the automated test suite
-npm run ci      # Runs lint + build + test
+# Gate pages live in src/gate-pages/ (Vite/React); Astro pages live in src/pages/.
+# The builds are separate: gate -> dist-gate/, site -> dist/.
+npm run build       # Gate: type-checks + Vite build (dist-gate/) + server (dist-server/)
+npm run build:site  # Static Astro site build into dist/
+npm start            # Starts only the Fastify API server
+npm test             # Runs the automated test suite
+npm run ci           # Runs lint + gate build + site build + native + payments tests
 ```
+
+The preview targets are deliberately separate. `npm run preview` and
+`npm run preview:gate` serve the **gate bundle from `dist-gate/`** (Vite preview,
+default port **4173**); `npm run preview:site` serves the **Astro site from
+`dist/`** (port **3000**). The marketing site is never served by `preview` or
+`preview:gate`.
+
+```bash
+npm run preview       # Gate bundle: dist-gate/, port 4173
+npm run preview:gate  # Same target: dist-gate/, port 4173
+npm run preview:site  # Astro site: dist/, port 3000
+```
+
+Both gate previews proxy `/api`, `/v1` and `/i` to the gate API on `GATE_PORT`
+(default `8787`, matching `PORT` in `.env.example`). Keep `GATE_PORT` equal to
+the API's `PORT`; start the API first, e.g. `PORT=8787 npm start` (or
+`PORT=8787 npm run dev:server`), if `/pricing` and `/models` should load catalog
+and status data. If 8787 is occupied, set both variables to the same free port
+(for example `GATE_PORT=8788 PORT=8788`). Port 3000 for `preview:site` must be
+free; otherwise use `npm run preview:site -- --port <free-port>`.
+
+---
+
+## Payments Service (cloud stack)
+
+The standalone checkout/subscription service from the cloud deployment lives in
+`payments/` (own package, own image). It needs PostgreSQL and starts with the
+database overlay plus the payments overlay:
+
+```sh
+docker compose -f docker-compose.yml -f deploy/docker-compose.db.yml \
+               -f deploy/docker-compose.payments.yml up -d --build
+```
+
+Providers (Stripe + NOWPayments), webhooks, the public route and the limits:
+`PAYMENTS.md`. Schema and ledger rules: `DATABASE.md`. Alerts and on-call:
+`DISCORD-OPS-SETUP.md`. The cloud runbooks (`VPS-*.md`, `deploy/caddy/`) describe the Caddy-based cloud VPS;
+in this repo the same `/api/payments/*` path is forwarded by `deploy/nginx.conf`
+(site container) to the payments service.
+
+Tests (PGlite, no Docker needed): install the payments dependencies once with `cd payments && npm ci`; after that `npm run ci` runs the native suite and the payments suite, and `npm run test:payments` runs only the payments suite. The CI workflow installs both dependency trees on every run.
 
 ---
 

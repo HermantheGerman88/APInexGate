@@ -1,0 +1,24 @@
+# Cloudflare Pages / Netlify header rules.
+# Mirrors deploy/security-headers.conf — keep both in sync when the CSP changes.
+
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://api.apinex.bond; frame-ancestors 'self'; base-uri 'self'; form-action 'self' https://apinex.bond
+
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# HTML needs no rule: both Cloudflare Pages and Netlify serve it with
+# `max-age=0, must-revalidate` by default.
+/sitemap-index.xml
+  Cache-Control: public, max-age=3600
+
+/robots.txt
+  Cache-Control: public, max-age=3600
+
+/llms.txt
+  Cache-Control: public, max-age=3600

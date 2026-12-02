@@ -1,0 +1,22 @@
+---
+interface Props {
+  class?: string
+  href?: string
+  showWordmark?: boolean
+}
+const { class: className = '', href = '/', showWordmark = true } = Astro.props
+---
+<a href={href} class={`group inline-flex items-center gap-2.5 ${className}`} aria-label="APInex home">
+  <span class="relative grid size-9 place-items-center rounded-[11px] bg-raised depth">
+    <svg viewBox="0 0 28 28" class="size-5" aria-hidden="true" fill="none">
+      <path d="M4 24V12.5a10 10 0 0 1 20 0V24" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
+      <path d="M10.5 24v-9.2a3.5 3.5 0 0 1 7 0V24" stroke="var(--color-brand)" stroke-width="2.1" stroke-linecap="round" />
+    </svg>
+  </span>
+  {showWordmark && (
+    <span class="flex flex-col leading-none">
+      <span class="text-[1.06rem] font-semibold tracking-[-0.02em] text-fg">APInex</span>
+      <span class="mt-0.5 text-[0.58rem] uppercase tracking-[0.22em] text-faint">Model gateway</span>
+    </span>
+  )}
+</a>

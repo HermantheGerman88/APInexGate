@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
-import { CustomerProvider } from '../auth/CustomerContext'
+import { AuthStateContext, CustomerProvider } from '../auth/CustomerContext'
 import { userApi, type CustomerUser } from '../auth/userApi'
 import { Layout } from './Layout'
 import { PublicChrome } from './PublicChrome'
@@ -29,7 +29,7 @@ export function CustomerShell({
   useEffect(() => {
     let cancelled = false
     userApi
-      .me()
+      .session()
       .then((data) => {
         if (!cancelled) setUser(data.user)
       })
@@ -54,7 +54,7 @@ export function CustomerShell({
           return
         }
         try {
-          const next = await userApi.me()
+          const next = await userApi.session()
           setUser(next.user)
         } catch {
           setUser(null)
@@ -79,17 +79,21 @@ export function CustomerShell({
   if (!user || !providerValue) {
     if (isPublicPath) {
       return (
-        <PublicChrome newTab>
-          <Outlet />
-        </PublicChrome>
+        <AuthStateContext.Provider value={{ authenticated: false }}>
+          <PublicChrome newTab>
+            <Outlet />
+          </PublicChrome>
+        </AuthStateContext.Provider>
       )
     }
     return <Navigate to={loginPath} replace state={{ from: location }} />
   }
 
   return (
-    <CustomerProvider value={providerValue}>
-      <Layout />
-    </CustomerProvider>
+    <AuthStateContext.Provider value={{ authenticated: true }}>
+      <CustomerProvider value={providerValue}>
+        <Layout />
+      </CustomerProvider>
+    </AuthStateContext.Provider>
   )
 }

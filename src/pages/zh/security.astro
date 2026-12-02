@@ -1,0 +1,154 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import Container from '@/components/Container.astro'
+import SectionHeading from '@/components/SectionHeading.astro'
+import { site } from '@/data/site'
+
+const base = site.url
+
+const flow = [
+  { step: '1', title: '你的客户端', body: '带 APInex 密钥经 TLS 发起的 SDK 或 HTTP 调用。' },
+  { step: '2', title: 'APInex 网关', body: '验证密钥、执行限流，把请求路由到选定的模型供应商。' },
+  { step: '3', title: '模型供应商', body: '处理提示词并返回结果。留存由该供应商和你的部署方式决定。' },
+  { step: '4', title: '你的应用', body: '收到响应。使用元数据计入账单。' },
+]
+
+const controls = [
+  { title: '传输', body: 'API 与控制台流量全程 TLS。公开站点开启 HSTS。' },
+  { title: '密钥', body: '只展示一次、可即时吊销、按账户计量。按环境使用独立密钥是预期做法。' },
+  { title: '内容用途', body: '提示词与生成结果不用于训练模型。日志用于运维和计费，不用于广告。' },
+  { title: '部署选择', body: '自托管 APInexGate 让提示词留在你的网络内。托管流量的终点是你选择的供应商。' },
+  { title: '访问', body: '控制台会话彼此独立。自托管部署中，把控制台放到你的身份供应商之后。' },
+  { title: '披露', body: '通过联系表单报告疑似漏洞，我们会回复分诊计划。' },
+]
+
+const subprocessors = [
+  { name: '上游模型供应商', purpose: '为所选模型做推理', scope: '提示词与生成内容' },
+  { name: '托管与网络', purpose: '运行 API 与控制台', scope: '请求元数据、账户数据' },
+  { name: '支付处理', purpose: '刷卡与开票（如适用）', scope: '账单联系人与支付数据' },
+]
+---
+<BaseLayout
+  title="安全与信任 — APInex 如何处理你的数据"
+  description="APInex 网关的数据流、留存、次级处理者与披露——直说，监管 workload 的答案是私有部署。"
+  path="/zh/security"
+  locale="zh"
+  alternates={[
+    { locale: 'en', href: `${base}/security` },
+    { locale: 'de', href: `${base}/de/security` },
+    { locale: 'zh', href: `${base}/zh/security` },
+  ]}
+>
+  <section class="border-b border-line">
+    <Container width="wide" class="py-14 sm:py-16">
+      <p class="eyebrow">安全</p>
+      <h1 class="mt-3 max-w-3xl text-balance text-[2.2rem] font-semibold leading-[1.07] tracking-[-0.035em] text-fg sm:text-[2.9rem]">
+        说清楚我们控制什么——以及不控制什么
+      </h1>
+      <p class="mt-5 max-w-2xl text-pretty text-[1rem] leading-relaxed text-muted">
+        网关位于你的应用和模型供应商之间，所以诚实的安全页必须描述这两跳。
+        以下是数据流、日志记录，以及彻底去掉托管这一跳的方法。
+      </p>
+    </Container>
+  </section>
+
+  <Container width="wide" class="py-14">
+    <section aria-labelledby="flow">
+      <h2 id="flow" class="text-[1.3rem] font-semibold tracking-[-0.025em] text-fg">数据流</h2>
+      <div class="mt-6 grid gap-3 md:grid-cols-4">
+        {flow.map((item) => (
+          <div class="card-soft depth p-5">
+            <span class="money text-[0.72rem] text-brand-text">{item.step}</span>
+            <h3 class="mt-2 text-[0.92rem] font-medium text-fg">{item.title}</h3>
+            <p class="mt-1.5 text-[0.83rem] leading-relaxed text-muted">{item.body}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="mt-14" aria-labelledby="controls">
+      <SectionHeading eyebrow="控制措施" title="托管服务上已落地的部分" />
+      <div class="mt-7 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {controls.map((control) => (
+          <div class="card depth p-5">
+            <h3 class="text-[0.92rem] font-semibold text-fg">{control.title}</h3>
+            <p class="mt-2 text-[0.85rem] leading-relaxed text-muted">{control.body}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="mt-14 grid gap-10 lg:grid-cols-2" aria-labelledby="retention">
+      <div>
+        <h2 id="retention" class="text-[1.3rem] font-semibold tracking-[-0.025em] text-fg">留存</h2>
+        <div class="mt-4 space-y-3 text-[0.9rem] leading-relaxed text-muted">
+          <p>
+            账户存续期间，APInex 保留账户数据（邮箱、密钥、使用计数、余额），
+            账单记录按税法要求保留。网关不把请求内容存成 transcript。
+          </p>
+          <p>
+            上游供应商可能按其自身政策留存提示词。若不可接受，
+            请选择零留存条款的供应商，或自己部署 APInexGate 并直接与供应商签约。
+          </p>
+          <p>
+            注销账户会立即删除密钥；残留备份随备份轮转过期。
+            企业客户的合同留存期写在 DPA 里。
+          </p>
+        </div>
+        <a href="/legal/dpa" class="mt-5 inline-block text-[0.85rem] text-brand-text hover:underline">阅读 DPA 模板 →</a>
+      </div>
+
+      <div>
+        <h2 class="text-[1.3rem] font-semibold tracking-[-0.025em] text-fg">次级处理者</h2>
+        <div class="mt-4 overflow-hidden rounded-card border border-line">
+          <table class="w-full border-collapse text-left text-[0.82rem]">
+            <caption class="sr-only">次级处理者类别</caption>
+            <thead>
+              <tr class="border-b border-line bg-surface-2/70 text-[0.64rem] uppercase tracking-[0.12em] text-faint">
+                <th scope="col" class="px-4 py-3 font-medium">类别</th>
+                <th scope="col" class="px-4 py-3 font-medium">用途</th>
+                <th scope="col" class="px-4 py-3 font-medium">数据</th>
+              </tr>
+            </thead>
+            <tbody>
+              {subprocessors.map((row) => (
+                <tr class="border-b border-line/70 last:border-0">
+                  <td class="px-4 py-3 text-fg">{row.name}</td>
+                  <td class="px-4 py-3 text-muted">{row.purpose}</td>
+                  <td class="px-4 py-3 text-muted">{row.scope}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-3 text-[0.75rem] leading-relaxed text-faint">
+          具体合作的具名供应商清单见采购包。
+        </p>
+      </div>
+    </section>
+
+    <section class="mt-14" aria-labelledby="disclosure">
+      <div class="card depth p-7">
+        <div class="grid gap-6 lg:grid-cols-[1.4fr_1fr] lg:items-center">
+          <div>
+            <h2 id="disclosure" class="text-[1.15rem] font-semibold text-fg">负责任披露</h2>
+            <p class="mt-2 text-[0.88rem] leading-relaxed text-muted">
+              若你发现疑似漏洞，请先联系我们再公开。附上复现步骤和受影响端点。
+              不要针对其他客户的账户测试，不要外带数据，给我们留出修复时间。
+              我们会确认收到、同步进展，并按你的意愿署名致谢。
+            </p>
+          </div>
+          <div class="flex flex-col gap-2">
+            <a href="/zh/contact" class="btn btn-primary">报告漏洞</a>
+            <a href={site.repos.gate} target="_blank" rel="noreferrer noopener" class="btn btn-secondary">审计源码</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <p class="mt-10 border-t border-line pt-5 text-[0.78rem] leading-relaxed text-faint">
+      本页描述服务今天的运行状态，不能替代 DPA 或服务条款。
+      凡是需要我们没有的认证才敢说的话，我们会直说没有，而不是暗示有。
+    </p>
+  </Container>
+</BaseLayout>

@@ -1,0 +1,99 @@
+# Alert rules for the static site, in the spirit of the Agent Relay
+# "suggested alerts": page on dead-ends, warn on rates that need a human.
+groups:
+  - name: apinex-site
+    rules:
+      - alert: SiteDown
+        expr: up{job="nginx"} == 0
+        for: 2m
+        labels:
+          severity: page
+        annotations:
+          summary: 'nginx exporter unreachable — the site is probably down'
+
+      - alert: High5xxRate
+        expr: |
+          sum(rate(nginx_http_requests_total{status=~"5.."}[5m]))
+          /
+          sum(rate(nginx_http_requests_total[5m])) > 0.01
+        for: 5m
+        labels:
+          severity: page
+        annotations:
+          summary: 'More than 1% of responses are 5xx over 5 minutes'
+
+      - alert: RateLimitSpike
+        expr: sum(rate(nginx_http_requests_total{status="429"}[5m])) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Sustained 429s — attack, scraper, or limit set too tight'
+
+      - alert: ContactLimitFiring
+        expr: sum(rate(nginx_http_requests_total{status="429"}[5m])) > 0.05
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: '429s for 10 minutes — check whether /contact is under spam fire'
+
+  # Payments service (counters are process-local: totals reset on restart,
+  # rates and gauges stay meaningful).
+  - name: apinex-payments
+    rules:
+      - alert: PaymentsDown
+        expr: up{job="payments"} == 0
+        for: 2m
+        labels:
+          severity: page
+        annotations:
+          summary: 'payments service unreachable — checkout and webhooks are down'
+
+      - alert: PaymentsCheckoutFailing
+        expr: sum(rate(apinex_payments_checkout_total{outcome="failed"}[5m])) > 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'checkouts keep failing — provider API or validation broken'
+
+      - alert: PaymentsUsageClamped
+        expr: sum(rate(apinex_payments_usage_clamped_total[5m])) > 0
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'usage clamping keeps engaging — consumption exceeds credit, check admin_usage for the unbilled remainder'
+
+      - alert: PaymentsOrdersStuckPending
+        expr: apinex_payments_pending_orders_old > 5
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'pending orders older than 10 minutes pile up — webhooks may be missing'
+
+      - alert: PaymentsDeferredRefundsStale
+        expr: apinex_payments_deferred_refunds_open > 0
+        for: 3d
+        labels:
+          severity: warning
+        annotations:
+          summary: 'refund webhooks wait over 3 days for a payment — same staleness as ledger-check --deferred-days, check admin_deferred_refunds'
+
+      - alert: PaymentsSchemaSkew
+        expr: apinex_payments_schema_pending_migrations > 0
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'migration files on disk are not applied — run migrate before code and schema drift apart'
+
+      - alert: PaymentsSchemaDrift
+        expr: apinex_payments_schema_drifted_migrations > 0
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'a recorded migration changed on disk — inspect before migrate applies anything on top of it'

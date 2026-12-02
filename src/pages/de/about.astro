@@ -1,0 +1,132 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import Container from '@/components/Container.astro'
+import SectionHeading from '@/components/SectionHeading.astro'
+import { catalogMeta, models } from '@/data/catalog'
+import { site, appLinks } from '@/data/site'
+
+const base = site.url
+
+const principles = [
+  {
+    title: 'Das Gateway soll langweilig sein',
+    body: 'Authentifizierung, Routing, Metering und die OpenAI-Form sind gelöste Probleme. Unsere Aufgabe ist, sie langweilig zu halten, während sich darunter die Modelle ändern.',
+  },
+  {
+    title: 'Kein Lock-in — auch nicht bei uns',
+    body: 'Der Kern ist MIT-lizenziert und selbst hostbar. Falls unser Hosting einmal nicht mehr die beste Option für dich ist, gehst du mit intaktem Deployment.',
+  },
+  {
+    title: 'Zahlen aus der Quelle',
+    body: 'Preise, Kontextfenster und Funktionen auf dieser Seite werden aus dem öffentlichen Katalog-Endpunkt generiert. Eine Marketingseite darf nicht von der API abweichen können.',
+  },
+  {
+    title: 'Sagen, was stimmt',
+    body: 'Keine erfundenen Zertifizierungen, keine geliehenen Logos, kein Uptime-Theater. Wo eine Aussage einen Vertrag braucht, zeigen wir auf den Vertrag.',
+  },
+]
+---
+<BaseLayout
+  title="Über uns — warum es APInex gibt"
+  description="APInex ist ein Modell-Gateway auf Basis des Open-Source-Projekts APInexGate: ein OpenAI-kompatibler Endpunkt für Frontier-Modelle, mit ehrlichem Free-Tier und ohne Lock-in."
+  path="/de/about"
+  locale="de"
+  alternates={[
+    { locale: 'en', href: `${base}/about` },
+    { locale: 'de', href: `${base}/de/about` },
+    { locale: 'zh', href: `${base}/zh/about` },
+  ]}
+>
+  <section class="border-b border-line">
+    <Container width="wide" class="py-14 sm:py-20">
+      <div class="grid gap-12 lg:grid-cols-[1.2fr_0.8fr] lg:items-start">
+        <div>
+          <p class="eyebrow">Über uns</p>
+          <h1 class="mt-3 text-balance text-[2.2rem] font-semibold leading-[1.06] tracking-[-0.035em] text-fg sm:text-[2.9rem]">
+            Ein Modell-Gateway, kein weiteres Modell
+          </h1>
+          <div class="mt-6 space-y-4 text-[0.98rem] leading-relaxed text-muted">
+            <p>
+              Teams integrieren am Ende dieselbe API drei- oder viermal: einmal pro Anbieter, jedes
+              Mal mit eigenem Key, eigenem Fehlerformat und eigener Abrechnung. Dann wird ein Modell
+              teuer oder langsam, und die Integrationsarbeit beginnt von vorn.
+            </p>
+            <p>
+              APInex verdichtet das auf einen Endpunkt. Du behältst das SDK, das du schon nutzt,
+              wählst das Modell pro Anfrage und änderst deine Meinung ohne Migrationsprojekt. Der
+              Katalog sagt dir vorher, was jede Entscheidung kostet.
+            </p>
+            <p>
+              Das Gateway selbst ist Open Source. Absichtlich: Eine Routing-Schicht zwischen dir und
+              deinem Modellanbieter sollte prüfbar sein — und selbst betreibbar, wenn deine Daten
+              dein Netzwerk nicht verlassen dürfen.
+            </p>
+          </div>
+          <div class="mt-8 flex flex-wrap gap-3">
+            <a href={appLinks.register} class="btn btn-primary">Kostenlos starten</a>
+            <a href="/de/enterprise" class="btn btn-secondary">Enterprise-Deployments</a>
+          </div>
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-2">
+          {[
+            { label: 'Modelle im Katalog', value: String(catalogMeta.count) },
+            { label: 'Free-Group-Modelle', value: String(catalogMeta.freeCount) },
+            { label: 'Anbieterfamilien', value: '10' },
+            { label: 'Gateway-Lizenz', value: 'MIT' },
+          ].map((stat) => (
+            <div class="card depth p-5">
+              <p class="text-[0.66rem] uppercase tracking-[0.14em] text-faint">{stat.label}</p>
+              <p class="money mt-1.5 text-[1.5rem] text-fg">{stat.value}</p>
+            </div>
+          ))}
+          <div class="card-soft depth p-5 sm:col-span-2">
+            <p class="text-[0.66rem] uppercase tracking-[0.14em] text-faint">Katalogquelle</p>
+            <a href={catalogMeta.source} class="mt-1.5 block truncate font-mono text-[0.78rem] text-brand-text hover:underline">
+              {catalogMeta.source}
+            </a>
+            <p class="mt-2 text-[0.76rem] leading-relaxed text-faint">
+              Snapshot {catalogMeta.generatedAt.slice(0, 10)} · {models.length} Modelle, zur Build-Zeit normalisiert.
+            </p>
+          </div>
+        </div>
+      </div>
+    </Container>
+  </section>
+
+  <Container width="wide" class="py-16">
+    <SectionHeading eyebrow="Prinzipien" title="Vier Regeln, zu denen wir zurückkehren" />
+    <div class="mt-9 grid gap-4 md:grid-cols-2">
+      {principles.map((principle) => (
+        <div class="card depth p-6">
+          <h3 class="text-[1rem] font-semibold text-fg">{principle.title}</h3>
+          <p class="mt-2 text-[0.89rem] leading-relaxed text-muted">{principle.body}</p>
+        </div>
+      ))}
+    </div>
+  </Container>
+
+  <Container width="wide" class="pb-16">
+    <div class="grid gap-4 md:grid-cols-2">
+      <a href={site.repos.gate} target="_blank" rel="noreferrer noopener" class="card depth group p-6">
+        <p class="text-[0.66rem] uppercase tracking-[0.14em] text-faint">Gateway</p>
+        <p class="mt-2 font-mono text-[0.95rem] text-fg group-hover:text-brand-text">Apinex-AI/APInexGate</p>
+        <p class="mt-2 text-[0.86rem] leading-relaxed text-muted">
+          Fastify, SQLite, MIT. Der Dienst hinter der gehosteten API.
+        </p>
+      </a>
+      <a href={site.repos.newApi} target="_blank" rel="noreferrer noopener" class="card depth group p-6">
+        <p class="text-[0.66rem] uppercase tracking-[0.14em] text-faint">Upstream</p>
+        <p class="mt-2 font-mono text-[0.95rem] text-fg group-hover:text-brand-text">QuantumNous/new-api</p>
+        <p class="mt-2 text-[0.86rem] leading-relaxed text-muted">
+          Das AGPL-3.0-Multi-Protokoll-Gateway, auf dem APInexGate aufbaut.
+        </p>
+      </a>
+    </div>
+
+    <div class="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
+      <p class="text-[0.86rem] text-muted">Fragen, Beschaffung oder ein Bug-Report?</p>
+      <a href="/de/contact" class="btn btn-secondary">Kontakt aufnehmen</a>
+    </div>
+  </Container>
+</BaseLayout>

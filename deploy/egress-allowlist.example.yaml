@@ -1,0 +1,53 @@
+# Example default-deny egress allowlist for hosts that execute untrusted agent
+# code (sandbox workers, CI builders). Same rule syntax as your draft:
+#   method=... domain=... path=...  — omitted keys match everything,
+#   multiple rules are OR'd, anything unmatched is DENIED.
+#
+# This file is documentation, not wiring: the static-site container in this
+# repo makes no outbound calls, so there is nothing to jail here. Copy and
+# trim this to the egress proxy / sandbox launcher on the hosts that actually
+# run agents. Start from this list, then delete every domain your agents never
+# touch — an allowlist only works if it stays short.
+allowlist:
+  # The gateway agents bill through.
+  - domain=api.apinex.bond
+
+  # Upstream model providers. Keep only the ones you actually route to.
+  - domain=api.anthropic.com
+  - domain=api.openai.com
+  - domain=generativelanguage.googleapis.com
+  - domain=*.googleapis.com
+
+  # Version control (read + push).
+  - domain=github.com
+  - domain=*.github.com
+  - domain=raw.githubusercontent.com
+  - domain=objects.githubusercontent.com
+  - domain=codeload.github.com
+
+  # Container registries, for builders that pull base images.
+  - domain=registry-1.docker.io
+  - domain=auth.docker.io
+  - domain=production.cloudflare.docker.com
+  - domain=ghcr.io
+
+  # Package managers. Delete whole language blocks you do not build.
+  - domain=registry.npmjs.org
+  - domain=pypi.org
+  - domain=files.pythonhosted.org
+  - domain=proxy.golang.org
+  - domain=sum.golang.org
+  - domain=crates.io
+  - domain=static.crates.io
+
+  # OS packages for image builds.
+  - domain=archive.ubuntu.com
+  - domain=security.ubuntu.com
+  - domain=ppa.launchpad.net
+
+  # Telemetry from the sandbox itself (agents do not need this, operators do).
+  - domain=*.sentry.io
+
+log_dir: /tmp/boundary_logs
+log_level: warn
+proxy_port: 8087

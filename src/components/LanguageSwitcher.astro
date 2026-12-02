@@ -1,0 +1,46 @@
+---
+import type { Locale, LocaleTarget } from '@/i18n/config'
+import { localeLabels, defaultLocale } from '@/i18n/config'
+import { en } from '@/i18n/en'
+import { de } from '@/i18n/de'
+import { zh } from '@/i18n/zh'
+
+interface Props {
+  locale: Locale
+  /** Same page in each locale. Missing entries fall back to the locale home. */
+  targets?: LocaleTarget[]
+  class?: string
+}
+
+const { locale, targets = [], class: className = '' } = Astro.props
+const label = { en, de, zh }[locale].switcher.label
+const order: Locale[] = ['en', 'de', 'zh']
+
+const toLocalPath = (href: string): string => {
+  const match = href.match(/^https?:\/\/[^/]+(\/.*)?$/)
+  return match ? match[1] || '/' : href
+}
+
+const hrefFor = (target: Locale): string =>
+  toLocalPath(
+    targets.find((entry) => entry.locale === target)?.href ??
+      (target === defaultLocale ? '/' : `/${target}`),
+  )
+---
+<nav aria-label={label} class={`flex items-center gap-0.5 ${className}`}>
+  {order.map((target) =>
+    target === locale ? (
+      <span aria-current="true" class="rounded-full bg-(--hover) px-2.5 py-1 text-[0.75rem] font-medium text-fg">
+        {localeLabels[target]}
+      </span>
+    ) : (
+      <a
+        href={hrefFor(target)}
+        hreflang={target}
+        class="rounded-full px-2.5 py-1 text-[0.75rem] text-muted transition-colors hover:text-fg"
+      >
+        {localeLabels[target]}
+      </a>
+    ),
+  )}
+</nav>

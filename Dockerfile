@@ -1,0 +1,47 @@
+# Build the static site, then serve it from an unprivileged nginx.
+# The build stage uses Debian slim (glibc) on purpose: it matches the environment
+# the lockfile's native optional dependencies were verified against, and it is the
+# only stage that runs npm. The runtime stage stays Alpine and only serves files.
+FROM node:22-bookworm-slim AS build
+WORKDIR /app
+
+# Build args let CI inject the public site configuration without baking a .env.
+ARG PUBLIC_SITE_URL=https://apinex.bond
+ARG PUBLIC_APP_URL=https://apinex.bond
+ARG PUBLIC_API_BASE_URL=https://api.apinex.bond/v1
+ARG PUBLIC_STATUS_URL=
+ARG PUBLIC_CONTACT_ENDPOINT=
+ENV PUBLIC_SITE_URL=$PUBLIC_SITE_URL \
+    PUBLIC_APP_URL=$PUBLIC_APP_URL \
+    PUBLIC_API_BASE_URL=$PUBLIC_API_BASE_URL \
+    PUBLIC_STATUS_URL=$PUBLIC_STATUS_URL \
+    PUBLIC_CONTACT_ENDPOINT=$PUBLIC_CONTACT_ENDPOINT
+
+COPY package.json package-lock.json ./
+# This stage only builds the static site (`build:site`). Server-only native
+# modules from the lockfile (better-sqlite3) are never imported by it, and
+# compiling them would need python3/make/g++ in this slim image. Without
+# --ignore-scripts npm ci tries exactly that and the build dies in node-gyp.
+# If a future site-build step imports a native module, this fails loudly here —
+# add the toolchain then, not a compiler to every build.
+RUN npm ci --no-audit --no-fund --ignore-scripts
+
+COPY . .
+# `build` is the gate bundle in package.json; this image serves the Astro site.
+RUN npm run build:site
+
+FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
+COPY deploy/security-headers.conf /etc/nginx/snippets/security-headers.conf
+COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
+# Rate-limit zones (http context). Must ship with the server file above:
+# default.conf references the zone names, nginx refuses to start without them.
+COPY deploy/ratelimit-zones.conf /etc/nginx/conf.d/ratelimit-zones.conf
+# http-level hardening (version disclosure off).
+COPY deploy/http-hardening.conf /etc/nginx/conf.d/http-hardening.conf
+# Structured JSON access log format, referenced by default.conf.
+COPY deploy/log-format-json.conf /etc/nginx/conf.d/log-format-json.conf
+COPY --from=build /app/dist /usr/share/nginx/html
+
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s \
+  CMD wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1

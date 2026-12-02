@@ -1,0 +1,52 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import Container from '@/components/Container.astro'
+import { models } from '@/data/catalog'
+import { site } from '@/data/site'
+
+const suggestions = [
+  { label: 'Modellkatalog', href: '/de/models', body: `${models.length} Modelle mit Preisen und Kontextfenstern` },
+  { label: 'Dokumentation', href: '/de/docs', body: 'Schnellstart, Endpunkte und Migration' },
+  { label: 'Preise', href: '/de/pricing', body: 'Free-Tier, Token-Abrechnung und Abos' },
+  { label: 'Kontakt', href: '/de/contact', body: 'Schreib uns direkt statt neu zu laden' },
+]
+
+const base = site.url
+---
+<BaseLayout
+  title="Zu viele Anfragen — APInex"
+  description="Du hast das Anfragelimit dieser Seite erreicht. Warte ein paar Sekunden und versuche es erneut."
+  path="/de/429"
+  locale="de"
+  noindex
+  alternates={[
+    { locale: 'en', href: `${base}/429` },
+    { locale: 'de', href: `${base}/de/429` },
+    { locale: 'zh', href: `${base}/zh/429` },
+  ]}
+>
+  <Container width="default" class="py-20">
+    <p class="money text-[0.8rem] text-brand-text">429</p>
+    <h1 class="mt-3 text-balance text-[2.2rem] font-semibold leading-[1.1] tracking-[-0.035em] text-fg sm:text-[2.8rem]">
+      Langsam — das Rate-Limit hat gegriffen
+    </h1>
+    <p class="mt-4 max-w-lg text-[0.96rem] leading-relaxed text-muted">
+      Das ist der Flutschutz der Seite, kein Fehler bei dir. Warte ein paar Sekunden und versuche
+      es erneut. Das Limit setzt sich automatisch zurück — ständiges Neuladen verlängert nur die Wartezeit.
+    </p>
+
+    <div class="mt-8 grid gap-3 sm:grid-cols-2">
+      {suggestions.map((item) => (
+        <a href={item.href} class="card depth group p-5 transition-colors hover:bg-raised">
+          <p class="text-[0.92rem] font-medium text-fg group-hover:text-brand-text">{item.label}</p>
+          <p class="mt-1 text-[0.82rem] text-muted">{item.body}</p>
+        </a>
+      ))}
+    </div>
+
+    <div class="mt-8 flex flex-wrap gap-3">
+      <a href="/de" class="btn btn-primary">Zurück zur Startseite</a>
+      <a href="/de/contact" class="btn btn-secondary">Lieber direkt melden</a>
+    </div>
+  </Container>
+</BaseLayout>

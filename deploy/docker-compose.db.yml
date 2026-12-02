@@ -1,0 +1,62 @@
+# Optional database overlay: PostgreSQL 17 + Adminer (browser admin mask).
+#
+# The website is static and never talks to this database. The overlay is the
+# account/credit backend: deploy/db/001_schema.sql creates users, api_keys,
+# orders and the append-only credit_ledger, and Adminer is the protected mask
+# to browse and edit those rows.
+#
+# Usage (repo root, on the VPS):
+#   cp deploy/.env.db.example deploy/.env.db     # then set a real password
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.db.yml up -d
+#   ssh -L 8081:127.0.0.1:8081 root@<vps>        # open http://127.0.0.1:8081
+#
+# Adminer login: system "PostgreSQL", server "db", user and password from
+# deploy/.env.db, database from POSTGRES_DB. Never publish port 8081.
+#
+# The schema runs once, when the pg-data volume is empty. Details and the
+# manual re-run command: DATABASE.md.
+services:
+  db:
+    # Digest pinnt den exakten Build (Tag bleibt lesbar, Digest entscheidet
+    # beim Pull). Auffrischen: Tag auflösen (Registry-API, Body-Hash prüfen)
+    # und Digest hier ersetzen — danach Abnahme-Block 1 (migrate clean).
+    image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+    # required:false lets `docker compose config` validate without the secret;
+    # the container itself refuses to start with empty POSTGRES_* (by design).
+    env_file:
+      - path: ./deploy/.env.db
+        required: false
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      # Nightly pg_dump target (deploy/cron/apinex-backup). Mounted here so
+      # the dump never lands on pg-data; active after the next redeploy.
+      - pg-backups:/backups
+      # First-start schema (empty volume only).
+      - ./deploy/db:/docker-entrypoint-initdb.d:ro
+    ports:
+      # Loopback only: for migrations/backups from the VPS, never public.
+      - '127.0.0.1:5432:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  adminer:
+    # Wie oben: Digest pinnt den Build, Tag bleibt Doku.
+    image: adminer:6@sha256:cb8e97bff72b58e911743a0609075446bc0881fb7eca79137d8bc73736840a2b
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+    ports:
+      # Loopback only: reach it through an SSH tunnel (or an authenticated
+      # reverse proxy), never straight from the internet.
+      - '127.0.0.1:8081:8080'
+    restart: unless-stopped
+
+volumes:
+  pg-data:
+  pg-backups:

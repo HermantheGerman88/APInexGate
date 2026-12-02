@@ -1,0 +1,214 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import Container from '@/components/Container.astro'
+import { site, appLinks } from '@/data/site'
+const endpoint = site.contactEndpoint
+const base = site.url
+---
+<BaseLayout
+  title="联系我们 — 销售、技术支持与安全"
+  description="就企业部署、批量价格、安全评审或网关技术问题联系 APInex。"
+  path="/zh/contact"
+  locale="zh"
+  alternates={[
+    { locale: 'en', href: `${base}/contact` },
+    { locale: 'de', href: `${base}/de/contact` },
+    { locale: 'zh', href: `${base}/zh/contact` },
+  ]}
+>
+  <section class="border-b border-line">
+    <Container width="wide" class="py-12 sm:py-14">
+      <p class="eyebrow">联系我们</p>
+      <h1 class="mt-3 max-w-2xl text-balance text-[2.1rem] font-semibold leading-[1.08] tracking-[-0.035em] text-fg sm:text-[2.6rem]">
+        说说你在构建什么
+      </h1>
+      <p class="mt-4 max-w-xl text-[0.96rem] leading-relaxed text-muted">
+        企业部署、批量价格、安全问卷或网关缺陷——一张表单，对的人会来回复。
+      </p>
+    </Container>
+  </section>
+
+  <Container width="wide" class="py-10">
+    <div class="grid gap-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)]">
+      <div>
+        <form
+          id="contact-form"
+          class="card depth p-6 sm:p-7"
+          method="post"
+          action={endpoint || undefined}
+          data-endpoint={endpoint || ''}
+          novalidate
+        >
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="name" class="mb-1.5 block text-[0.78rem] text-muted">姓名</label>
+              <input id="name" name="name" required autocomplete="name" class="input" aria-describedby="name-error" />
+              <p id="name-error" class="mt-1 hidden text-[0.74rem] text-danger">请填写你的姓名。</p>
+            </div>
+            <div>
+              <label for="email" class="mb-1.5 block text-[0.78rem] text-muted">工作邮箱</label>
+              <input id="email" name="email" type="email" required autocomplete="email" class="input" aria-describedby="email-error" />
+              <p id="email-error" class="mt-1 hidden text-[0.74rem] text-danger">请输入有效的邮箱地址。</p>
+            </div>
+            <div>
+              <label for="company" class="mb-1.5 block text-[0.78rem] text-muted">公司</label>
+              <input id="company" name="company" autocomplete="organization" class="input" />
+            </div>
+            <div>
+              <label for="topic" class="mb-1.5 block text-[0.78rem] text-muted">主题</label>
+              <select id="topic" name="topic" class="input">
+                <option value="enterprise">企业部署</option>
+                <option value="pricing">批量价格</option>
+                <option value="security">安全评审</option>
+                <option value="support">技术支持</option>
+                <option value="other">其他</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <label for="message" class="mb-1.5 block text-[0.78rem] text-muted">留言</label>
+            <textarea id="message" name="message" rows="6" required class="input resize-y" aria-describedby="message-error"></textarea>
+            <p id="message-error" class="mt-1 hidden text-[0.74rem] text-danger">请多写几句话。</p>
+          </div>
+
+          <!-- Honeypot and time trap: humans never fill these. -->
+          <div class="absolute -left-[9999px] top-auto h-px w-px overflow-hidden" aria-hidden="true">
+            <label for="website">Website</label>
+            <input id="website" name="website" tabindex="-1" autocomplete="off" />
+          </div>
+          <input type="hidden" name="startedAt" value="" data-started-at />
+
+          <p class="mt-4 text-[0.74rem] leading-relaxed text-faint">
+            我们会用你的留言来回复你。详见
+            <a href="/legal/privacy" class="underline hover:text-muted">隐私政策</a>。请不要在此表单中填写 API 密钥
+            或客户数据。
+          </p>
+
+          <div class="mt-5 flex flex-wrap items-center gap-3">
+            <button type="submit" class="btn btn-primary" data-submit>发送留言</button>
+            <p id="form-status" role="status" aria-live="polite" class="text-[0.82rem] text-muted"></p>
+          </div>
+        </form>
+      </div>
+
+      <aside class="flex flex-col gap-4">
+        <div class="card-soft depth p-5">
+          <h2 class="text-[0.9rem] font-semibold text-fg">已经是客户？</h2>
+          <p class="mt-1.5 text-[0.84rem] leading-relaxed text-muted">
+            密钥管理、用量与订阅都在控制台，这是账户相关问题最快的解决路径。
+          </p>
+          <a href={appLinks.login} class="btn btn-secondary btn-sm mt-3 w-full">打开控制台</a>
+        </div>
+
+        <div class="card-soft depth p-5">
+          <h2 class="text-[0.9rem] font-semibold text-fg">发现网关缺陷？</h2>
+          <p class="mt-1.5 text-[0.84rem] leading-relaxed text-muted">
+            APInexGate 是公开的。在仓库提交一个可复现的 issue，最快到达对的人，无需填表等待。
+          </p>
+          <a href={site.repos.gate} target="_blank" rel="noreferrer noopener" class="btn btn-secondary btn-sm mt-3 w-full">
+            打开 GitHub
+          </a>
+        </div>
+
+        <div class="card-soft depth p-5">
+          <h2 class="text-[0.9rem] font-semibold text-fg">安全报告</h2>
+          <p class="mt-1.5 text-[0.84rem] leading-relaxed text-muted">
+            请用本表单并选择主题“安全评审”，附上复现步骤。请不要针对其他客户的账户做测试。
+          </p>
+          <a href="/security" class="mt-3 inline-block text-[0.8rem] text-brand-text hover:underline">安全总览 →</a>
+        </div>
+
+        <p class="text-[0.74rem] leading-relaxed text-faint">
+          自助账户的响应时间为尽力而为，企业客户按合同约定。
+        </p>
+      </aside>
+    </div>
+  </Container>
+</BaseLayout>
+
+<script>
+  const form = document.getElementById('contact-form') as HTMLFormElement | null
+  if (form) {
+    const started = form.querySelector<HTMLInputElement>('[data-started-at]')
+    if (started) started.value = String(Date.now())
+
+    const status = form.querySelector<HTMLElement>('#form-status')
+    const submit = form.querySelector<HTMLButtonElement>('[data-submit]')
+
+    const setStatus = (message: string, tone: 'muted' | 'error' | 'ok' = 'muted') => {
+      if (!status) return
+      status.textContent = message
+      status.className =
+        tone === 'error'
+          ? 'text-[0.82rem] text-danger'
+          : tone === 'ok'
+            ? 'text-[0.82rem] text-brand-text'
+            : 'text-[0.82rem] text-muted'
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault()
+
+      const data = new FormData(form)
+      const name = String(data.get('name') || '').trim()
+      const email = String(data.get('email') || '').trim()
+      const message = String(data.get('message') || '').trim()
+      const honeypot = String(data.get('website') || '').trim()
+      const startedAt = Number(data.get('startedAt') || 0)
+
+      const showError = (id: string, show: boolean) => {
+        const field = form.querySelector<HTMLElement>(`#${id}`)
+        const error = form.querySelector<HTMLElement>(`#${id}-error`)
+        if (field) field.setAttribute('aria-invalid', show ? 'true' : 'false')
+        if (error) error.classList.toggle('hidden', !show)
+      }
+
+      showError('name', name.length < 2)
+      showError('email', !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+      showError('message', message.length < 20)
+
+      if (name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || message.length < 20) {
+        setStatus('请修正标出的字段。', 'error')
+        return
+      }
+
+      // Bot signals: filled honeypot or an instant submit.
+      if (honeypot || (startedAt && Date.now() - startedAt < 2500)) {
+        setStatus('已收到留言。', 'ok')
+        form.reset()
+        return
+      }
+
+      const endpoint = form.dataset.endpoint
+      if (!endpoint) {
+        setStatus('当前部署未配置表单端点。请设置 PUBLIC_CONTACT_ENDPOINT，或使用控制台。', 'error')
+        return
+      }
+
+      if (submit) submit.disabled = true
+      setStatus('发送中……')
+
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            name,
+            email,
+            company: String(data.get('company') || ''),
+            topic: String(data.get('topic') || 'other'),
+            message,
+          }),
+        })
+        if (!response.ok) throw new Error(`HTTP ${response.status}`)
+        setStatus('谢谢——我们会通过邮件回复。', 'ok')
+        form.reset()
+      } catch {
+        setStatus('发送失败，请重试，或通过控制台联系我们。', 'error')
+      } finally {
+        if (submit) submit.disabled = false
+      }
+    })
+  }
+</script>

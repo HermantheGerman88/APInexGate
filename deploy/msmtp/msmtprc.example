@@ -1,0 +1,37 @@
+# msmtp-Relay-Template für den Cron-Mailversand (SMTP, Port 587 mit STARTTLS).
+#
+# Cron mailt nur bei Ausgabe (siehe deploy/cron/apinex-*); ohne MTA auf dem VPS
+# kommt keine Mail an. Diese Vorlage konfiguriert msmtp als sendmail-Ersatz
+# über ein externes SMTP-Relay. Das Passwort steht NICHT hier, sondern in
+# /etc/msmtp/password (root-only, 600) und wird per passwordeval gelesen.
+#
+# Vorlage kopieren, Platzhalter ersetzen, Rechte setzen (ausführlich:
+# PAYMENTS.md §6b, Abschnitt „Cron-Mail über SMTP-Relay"):
+#
+#   sudo apt install -y msmtp msmtp-mta ca-certificates
+#   sudo install -d -m 700 /etc/msmtp
+#   sudo install -m 600 deploy/msmtp/msmtprc.example /etc/msmtp/msmtprc
+#   sudoedit /etc/msmtp/msmtprc   # Platzhalter unten ersetzen
+#   printf '%s' '<smtp-passwort>' | sudo tee /etc/msmtp/password > /dev/null
+#   sudo chmod 600 /etc/msmtp/msmtprc /etc/msmtp/password
+#   sudo chown root:root /etc/msmtp/msmtprc /etc/msmtp/password
+#
+# MAILTO in deploy/cron/apinex-* ist Herxxmann@protonmail.com (eingetragen 27.11.2026).
+
+defaults
+auth on
+tls on
+tls_starttls on
+tls_trust_file /etc/ssl/certs/ca-certificates.crt
+logfile /var/log/msmtp.log
+
+account default
+# Platzhalter: SMTP-Relay deines Anbieters (z. B. dein Mailhoster).
+host smtp.example.com
+port 587
+# Platzhalter: SMTP-Login (meist die Absenderadresse beim Relay).
+user relay@example.com
+# Passwort aus separater Datei (root-only), nie hier im Klartext.
+passwordeval cat /etc/msmtp/password
+# Platzhalter: Absenderadresse für Cron-Mails (muss beim Relay erlaubt sein).
+from cron@example.com

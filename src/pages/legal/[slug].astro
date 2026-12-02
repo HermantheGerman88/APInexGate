@@ -1,0 +1,62 @@
+---
+import { getCollection, render } from 'astro:content'
+import type { CollectionEntry } from 'astro:content'
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import Container from '@/components/Container.astro'
+
+export async function getStaticPaths() {
+  const entries = await getCollection('legal')
+  return entries.map((entry) => ({ params: { slug: entry.id }, props: { entry } }))
+}
+
+interface Props {
+  entry: CollectionEntry<'legal'>
+}
+
+const { entry } = Astro.props
+const { Content } = await render(entry)
+const entries = (await getCollection('legal')).sort((a, b) => a.data.title.localeCompare(b.data.title))
+---
+<BaseLayout
+  title={`${entry.data.title} — APInex`}
+  description={entry.data.description}
+  path={`/legal/${entry.id}`}
+  noindex
+>
+  <Container width="default" class="py-12">
+    <div class="grid gap-10 lg:grid-cols-[200px_minmax(0,1fr)]">
+      <aside>
+        <p class="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-faint">Legal</p>
+        <nav class="mt-4 flex flex-col gap-1 border-l border-line" aria-label="Legal pages">
+          {entries.map((item) => (
+            <a
+              href={`/legal/${item.id}`}
+              class={`-ml-px border-l py-1.5 pl-3 text-[0.85rem] ${
+                item.id === entry.id ? 'border-brand text-fg' : 'border-transparent text-muted hover:text-fg'
+              }`}
+              aria-current={item.id === entry.id ? 'page' : undefined}
+            >
+              {item.data.title}
+            </a>
+          ))}
+        </nav>
+      </aside>
+
+      <div class="min-w-0">
+        <div class="rounded-card-sm border border-amber/30 bg-amber/[0.06] px-4 py-3">
+          <p class="text-[0.8rem] leading-relaxed text-amber">
+            Template text. Placeholders must be completed and the document reviewed by counsel before
+            publication.
+          </p>
+        </div>
+        <h1 class="mt-6 text-balance text-[2rem] font-semibold leading-[1.15] tracking-[-0.03em] text-fg">
+          {entry.data.title}
+        </h1>
+        <p class="mt-2 text-[0.8rem] text-faint">Version {entry.data.updated}</p>
+        <div class="doc-prose mt-8 max-w-[720px]">
+          <Content />
+        </div>
+      </div>
+    </div>
+  </Container>
+</BaseLayout>

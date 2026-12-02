@@ -1,0 +1,53 @@
+# Monitoring overlay: nginx-prometheus-exporter scrapes the site's /stub_status,
+# Prometheus stores it with the alert rules from alert-rules.yml and hands
+# firing alerts to Alertmanager, which mails them over the SMTP relay.
+# Usage (from the repo root):
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.monitoring.yml up -d --build
+#
+# Alertmanager needs the operator's mail settings: deploy/alertmanager/alertmanager.yml
+# plus smtp-password (setup: deploy/alertmanager/README.md).
+services:
+  exporter:
+    image: nginx/nginx-prometheus-exporter:1.4
+    command: ['-nginx.scrape-uri=http://site:8080/stub_status']
+    ports:
+      - '127.0.0.1:9113:9113'
+    depends_on:
+      - site
+    restart: unless-stopped
+
+  alertmanager:
+    image: prom/alertmanager:v0.35.1
+    # The image CMD is replaced, so its two defaults are repeated. UI and mail
+    # links point at loopback (SSH tunnel); clustering is off (single instance).
+    command:
+      - '--config.file=/etc/alertmanager/alertmanager.yml'
+      - '--storage.path=/alertmanager'
+      - '--web.external-url=http://127.0.0.1:9093'
+      - '--cluster.listen-address='
+    volumes:
+      # Directory, not a single file: the repo ships alertmanager.yml.example and
+      # the real config is a copy. A missing file then fails loudly instead of
+      # Docker creating an empty directory where the config should be.
+      - ./deploy/alertmanager:/etc/alertmanager:ro
+      # Silences and the notification log must survive a restart.
+      - alertmanager-data:/alertmanager
+    ports:
+      - '127.0.0.1:9093:9093'
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.3.0
+    volumes:
+      # Paths are resolved against the project directory (repo root), because this
+      # file is only ever used as -f deploy/docker-compose.monitoring.yml overlay.
+      - ./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/alert-rules.yml:/etc/prometheus/alert-rules.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - '127.0.0.1:9090:9090'
+    restart: unless-stopped
+
+volumes:
+  prometheus-data:
+  alertmanager-data:

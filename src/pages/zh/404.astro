@@ -1,0 +1,51 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import Container from '@/components/Container.astro'
+import { models } from '@/data/catalog'
+import { site } from '@/data/site'
+
+const suggestions = [
+  { label: '模型目录', href: '/zh/models', body: `${models.length} 个模型，附价格与上下文窗口` },
+  { label: '文档', href: '/zh/docs', body: '快速上手、接口端点与迁移' },
+  { label: '价格', href: '/zh/pricing', body: '免费档、按量计费与订阅' },
+  { label: '状态', href: '/status', body: '平台与模型可用性' },
+]
+
+const base = site.url
+---
+<BaseLayout
+  title="页面不存在 — APInex"
+  description="该页面不存在。前往模型目录、文档或价格页。"
+  path="/zh/404"
+  locale="zh"
+  noindex
+  alternates={[
+    { locale: 'en', href: `${base}/404` },
+    { locale: 'de', href: `${base}/de/404` },
+    { locale: 'zh', href: `${base}/zh/404` },
+  ]}
+>
+  <Container width="default" class="py-20">
+    <p class="money text-[0.8rem] text-brand-text">404</p>
+    <h1 class="mt-3 text-balance text-[2.2rem] font-semibold leading-[1.1] tracking-[-0.035em] text-fg sm:text-[2.8rem]">
+      该页面不在目录中
+    </h1>
+    <p class="mt-4 max-w-lg text-[0.96rem] leading-relaxed text-muted">
+      链接可能已过期，或模型 ID 已变更。以下四个页面基本能覆盖你的需求。
+    </p>
+
+    <div class="mt-8 grid gap-3 sm:grid-cols-2">
+      {suggestions.map((item) => (
+        <a href={item.href} class="card depth group p-5 transition-colors hover:bg-raised">
+          <p class="text-[0.92rem] font-medium text-fg group-hover:text-brand-text">{item.label}</p>
+          <p class="mt-1 text-[0.82rem] text-muted">{item.body}</p>
+        </a>
+      ))}
+    </div>
+
+    <div class="mt-8 flex flex-wrap gap-3">
+      <a href="/zh" class="btn btn-primary">返回首页</a>
+      <a href="/zh/contact" class="btn btn-secondary">报告失效链接</a>
+    </div>
+  </Container>
+</BaseLayout>

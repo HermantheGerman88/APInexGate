@@ -1,0 +1,159 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import Container from '@/components/Container.astro'
+import SectionHeading from '@/components/SectionHeading.astro'
+import { site } from '@/data/site'
+
+const base = site.url
+
+const flow = [
+  { step: '1', title: 'Dein Client', body: 'Ein SDK- oder HTTP-Call mit deinem APInex-Key über TLS.' },
+  { step: '2', title: 'APInex-Gateway', body: 'Prüft den Key, wendet Limits an und routet die Anfrage an den gewählten Modellanbieter.' },
+  { step: '3', title: 'Modellanbieter', body: 'Verarbeitet den Prompt und liefert die Completion. Aufbewahrung regeln dieser Anbieter und dein Deployment.' },
+  { step: '4', title: 'Deine Anwendung', body: 'Empfängt die Antwort. Nutzungsmetadaten werden für die Abrechnung erfasst.' },
+]
+
+const controls = [
+  { title: 'Transport', body: 'TLS für sämtlichen API- und Dashboard-Traffic. HSTS auf der öffentlichen Seite.' },
+  { title: 'Keys', body: 'Einmalig angezeigt, sofort widerrufbar, pro Konto gemessen. Getrennte Keys pro Umgebung sind das erwartete Muster.' },
+  { title: 'Inhaltsnutzung', body: 'Prompts und Completions werden nicht zum Training von Modellen verwendet. Logs dienen Betrieb und Abrechnung, nicht Werbung.' },
+  { title: 'Deployment-Wahl', body: 'Selbst gehostetes APInexGate hält Prompts in deinem Netzwerk. Gehosteter Traffic erreicht den Anbieter deiner Wahl.' },
+  { title: 'Zugang', body: 'Dashboard-Sitzungen sind individuell. Lege das Dashboard im Eigenbetrieb hinter deinen Identity-Provider.' },
+  { title: 'Disclosure', body: 'Melde eine vermutete Schwachstelle über das Kontaktformular, wir antworten mit einem Triage-Plan.' },
+]
+
+const subprocessors = [
+  { name: 'Upstream-Modellanbieter', purpose: 'Inferenz für das gewählte Modell', scope: 'Prompt- und Completion-Inhalte' },
+  { name: 'Hosting und Netzwerk', purpose: 'Betrieb von API und Dashboard', scope: 'Request-Metadaten, Kontodaten' },
+  { name: 'Zahlungsabwicklung', purpose: 'Karten und Rechnungen, wo zutreffend', scope: 'Rechnungskontakt- und Zahlungsdaten' },
+]
+---
+<BaseLayout
+  title="Sicherheit und Vertrauen — wie APInex mit deinen Daten umgeht"
+  description="Datenfluss, Aufbewahrung, Subprozessoren und Disclosure für das APInex-Gateway — klar ausgesprochen, mit privatem Deployment als Antwort für regulierte Workloads."
+  path="/de/security"
+  locale="de"
+  alternates={[
+    { locale: 'en', href: `${base}/security` },
+    { locale: 'de', href: `${base}/de/security` },
+    { locale: 'zh', href: `${base}/zh/security` },
+  ]}
+>
+  <section class="border-b border-line">
+    <Container width="wide" class="py-14 sm:py-16">
+      <p class="eyebrow">Sicherheit</p>
+      <h1 class="mt-3 max-w-3xl text-balance text-[2.2rem] font-semibold leading-[1.07] tracking-[-0.035em] text-fg sm:text-[2.9rem]">
+        Klar, was wir kontrollieren — und was nicht
+      </h1>
+      <p class="mt-5 max-w-2xl text-pretty text-[1rem] leading-relaxed text-muted">
+        Ein Gateway sitzt zwischen deiner Anwendung und einem Modellanbieter, also muss eine
+        ehrliche Security-Seite beide Hops beschreiben. Hier sind Datenfluss, Logging und der Weg,
+        den gehosteten Hop ganz zu entfernen.
+      </p>
+    </Container>
+  </section>
+
+  <Container width="wide" class="py-14">
+    <section aria-labelledby="flow">
+      <h2 id="flow" class="text-[1.3rem] font-semibold tracking-[-0.025em] text-fg">Datenfluss</h2>
+      <div class="mt-6 grid gap-3 md:grid-cols-4">
+        {flow.map((item) => (
+          <div class="card-soft depth p-5">
+            <span class="money text-[0.72rem] text-brand-text">{item.step}</span>
+            <h3 class="mt-2 text-[0.92rem] font-medium text-fg">{item.title}</h3>
+            <p class="mt-1.5 text-[0.83rem] leading-relaxed text-muted">{item.body}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="mt-14" aria-labelledby="controls">
+      <SectionHeading eyebrow="Kontrollen" title="Was beim gehosteten Dienst greift" />
+      <div class="mt-7 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {controls.map((control) => (
+          <div class="card depth p-5">
+            <h3 class="text-[0.92rem] font-semibold text-fg">{control.title}</h3>
+            <p class="mt-2 text-[0.85rem] leading-relaxed text-muted">{control.body}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="mt-14 grid gap-10 lg:grid-cols-2" aria-labelledby="retention">
+      <div>
+        <h2 id="retention" class="text-[1.3rem] font-semibold tracking-[-0.025em] text-fg">Aufbewahrung</h2>
+        <div class="mt-4 space-y-3 text-[0.9rem] leading-relaxed text-muted">
+          <p>
+            APInex behält Kontodaten (E-Mail, Keys, Nutzungszähler, Guthaben), solange das Konto
+            existiert, und Abrechnungsdaten für die steuerrechtlich nötige Frist. Anfrageinhalte
+            speichert das Gateway nicht als Transkript.
+          </p>
+          <p>
+            Upstream-Anbieter können Prompts unter ihren eigenen Richtlinien aufbewahren. Falls das
+            inakzeptabel ist, nutze einen Anbieter mit Zero-Retention-Bedingungen oder betreibe
+            APInexGate selbst und vertrage dich direkt mit dem Anbieter.
+          </p>
+          <p>
+            Das Löschen eines Kontos entfernt die Keys sofort; restliche Backups verfallen mit der
+            Backup-Rotation. Vertragliche Aufbewahrungsfristen für Enterprise-Kunden stehen im AV-Vertrag.
+          </p>
+        </div>
+        <a href="/legal/dpa" class="mt-5 inline-block text-[0.85rem] text-brand-text hover:underline">AV-Vertragsvorlage lesen →</a>
+      </div>
+
+      <div>
+        <h2 class="text-[1.3rem] font-semibold tracking-[-0.025em] text-fg">Subprozessoren</h2>
+        <div class="mt-4 overflow-hidden rounded-card border border-line">
+          <table class="w-full border-collapse text-left text-[0.82rem]">
+            <caption class="sr-only">Subprozessor-Kategorien</caption>
+            <thead>
+              <tr class="border-b border-line bg-surface-2/70 text-[0.64rem] uppercase tracking-[0.12em] text-faint">
+                <th scope="col" class="px-4 py-3 font-medium">Kategorie</th>
+                <th scope="col" class="px-4 py-3 font-medium">Zweck</th>
+                <th scope="col" class="px-4 py-3 font-medium">Daten</th>
+              </tr>
+            </thead>
+            <tbody>
+              {subprocessors.map((row) => (
+                <tr class="border-b border-line/70 last:border-0">
+                  <td class="px-4 py-3 text-fg">{row.name}</td>
+                  <td class="px-4 py-3 text-muted">{row.purpose}</td>
+                  <td class="px-4 py-3 text-muted">{row.scope}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-3 text-[0.75rem] leading-relaxed text-faint">
+          Die namentliche Anbieterliste für ein konkretes Engagement liefert das Procurement-Paket.
+        </p>
+      </div>
+    </section>
+
+    <section class="mt-14" aria-labelledby="disclosure">
+      <div class="card depth p-7">
+        <div class="grid gap-6 lg:grid-cols-[1.4fr_1fr] lg:items-center">
+          <div>
+            <h2 id="disclosure" class="text-[1.15rem] font-semibold text-fg">Responsible Disclosure</h2>
+            <p class="mt-2 text-[0.88rem] leading-relaxed text-muted">
+              Wenn du eine Schwachstelle vermutest, kontaktiere uns vor einer Veröffentlichung.
+              Lege Reproduktionsschritte und den betroffenen Endpunkt bei. Teste nicht gegen Konten
+              anderer Kunden, exfiltriere keine Daten und gib uns Zeit für einen Fix. Wir bestätigen
+              den Eingang, halten dich auf dem Laufenden und nennen dich auf Wunsch als Finder.
+            </p>
+          </div>
+          <div class="flex flex-col gap-2">
+            <a href="/de/contact" class="btn btn-primary">Schwachstelle melden</a>
+            <a href={site.repos.gate} target="_blank" rel="noreferrer noopener" class="btn btn-secondary">Quellcode prüfen</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <p class="mt-10 border-t border-line pt-5 text-[0.78rem] leading-relaxed text-faint">
+      Diese Seite beschreibt den Dienst im heutigen Betrieb und ersetzt weder AV-Vertrag noch AGB.
+      Wo eine Aussage eine Zertifizierung bräuchte, die wir nicht halten, sagen wir das, statt sie
+      zu suggerieren.
+    </p>
+  </Container>
+</BaseLayout>

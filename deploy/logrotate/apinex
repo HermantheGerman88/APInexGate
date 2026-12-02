@@ -1,0 +1,21 @@
+# Logrotation für die Payments-Cron-Logs: wöchentlich rotieren, 8 Wochen
+# aufheben (ca. 2 Monate), komprimiert. Installieren auf dem VPS:
+#
+#   sudo install -m 644 deploy/logrotate/apinex /etc/logrotate.d/apinex
+#
+# Prüfen ohne zu rotieren (liest die Datei und meldet Fehler):
+#
+#   sudo logrotate -d /etc/logrotate.d/apinex
+#
+# copytruncate statt create/rename: Die Cron-Jobs hängen per >> an und halten
+# keine Datei dauerhaft offen; so landet auch eine Ausgabe, die genau während
+# der Rotation läuft, noch im richtigen Log statt in der alten Datei.
+/var/log/apinex-ledger.log /var/log/apinex-deferred.log /var/log/apinex-reconcile.log /var/log/apinex-watchdog.log /var/log/apinex-backup.log /var/log/apinex-migrate.log /var/log/apinex-offsite.log /var/log/apinex-disputes.log {
+    weekly
+    rotate 8
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+}

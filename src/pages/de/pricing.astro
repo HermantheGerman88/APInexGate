@@ -1,0 +1,244 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import Container from '@/components/Container.astro'
+import Badge from '@/components/Badge.astro'
+import SectionHeading from '@/components/SectionHeading.astro'
+import { models, catalogMeta, cheapestPaid, effectiveInput, effectiveOutput, formatPrice } from '@/data/catalog'
+import { site, appLinks } from '@/data/site'
+
+const paid = [...models]
+  .filter((model) => model.group === 'paid')
+  .sort((a, b) => a.provider.localeCompare(b.provider) || (effectiveInput(a) ?? 0) - (effectiveInput(b) ?? 0))
+
+const cheapest = cheapestPaid[0]
+const tiers = [
+  { name: 'Free', price: '$0', note: 'Keine Karte', body: 'Free-Group-Modelle, ein Dashboard-Key und Nutzungsübersicht. Reicht, um mit echten Frontier-Modellen zu bauen und zu testen.', cta: { label: 'Konto erstellen', href: appLinks.register } },
+  { name: 'Pay as you go', price: cheapest ? formatPrice(effectiveInput(cheapest)) : '$0.04', suffix: 'ab / 1 Mio.', note: 'Pro Token abgerechnet', body: 'Jedes Modell im Katalog, pro Token mit getrennten Input- und Output-Preisen abgerechnet. Kein monatliches Minimum.', cta: { label: 'Modelle ansehen', href: '/de/models' }, featured: true },
+  { name: 'Abo', price: '$5', suffix: 'bis $100 / Monat', note: 'Flaches Kontingent', body: 'Ein monatliches Kontingent statt Einzelrechnungen pro Token, inklusive Zugang zu Abo-Modellen.', cta: { label: 'Pläne ansehen', href: `${site.appUrl}/subscriptions` } },
+  { name: 'Enterprise', price: 'Custom', note: 'Vertrag', body: 'Reservierte Kapazität, privates Deployment, DPA und Security-Review, Rechnungskauf.', cta: { label: 'Vertrieb kontaktieren', href: '/de/contact' } },
+]
+
+const faqs = [
+  {
+    q: 'Wie wird eine Anfrage bepreist?',
+    a: 'Input- und Output-Tokens werden pro 1 Mio. Tokens getrennt abgerechnet. Eine Anfrage mit 10.000 Input- und 1.000 Output-Tokens kostet bei $0,30 Input / $0,30 Output genau $0,0033. Aktuelle Preise stehen auf jeder Modellseite und im Katalog.',
+  },
+  {
+    q: 'Sind kostenlose Modelle wirklich kostenlos?',
+    a: `Ja, pro Token. Die ${catalogMeta.freeCount} Modelle der Free-Gruppe (IDs beginnen mit free/) kosten null. Für Free-Group-Anfragen gilt ein Kontingentgewicht, also greifen Durchsatz- und Tageslimits trotzdem.`,
+  },
+  {
+    q: 'Brauche ich eine Karte für den Start?',
+    a: 'Nein. Konto plus generierter Key reichen für die Free-Gruppe. Guthaben lädst du erst auf, wenn du kostenpflichtige Modelle oder ein Abo willst.',
+  },
+  {
+    q: 'Was passiert, wenn das Abo-Kontingent aufgebraucht ist?',
+    a: 'Das Dashboard zeigt Kontingent und Reset-Datum. Weitere Anfragen fallen je nach Planeinstellung auf Pay-as-you-go-Guthaben zurück oder stoppen.',
+  },
+  {
+    q: 'Zahle ich für fehlgeschlagene Anfragen?',
+    a: 'Du zahlst für Tokens, die der Upstream-Anbieter meldet. Gateway-seitige Ablehnungen (falsche Authentifizierung, unbekanntes Modell, ungültiger Payload) erzeugen keine Token-Kosten.',
+  },
+  {
+    q: 'Gibt es Rechnung und AV-Vertrag?',
+    a: 'Enterprise-Verträge werden per Rechnung abgerechnet und kommen mit DPA, Subprozessorliste und Sicherheitsfragebogen. Frag das Procurement-Paket über das Kontaktformular an.',
+  },
+]
+
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((faq) => ({
+    '@type': 'Question',
+    name: faq.q,
+    acceptedAnswer: { '@type': 'Answer', text: faq.a },
+  })),
+}
+
+const offersJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'OfferCatalog',
+  name: 'APInex-Preise',
+  url: `${site.url}/de/pricing`,
+  itemListElement: tiers.map((tier) => ({
+    '@type': 'Offer',
+    name: tier.name,
+    priceCurrency: 'USD',
+    description: tier.body,
+  })),
+}
+
+const base = site.url
+---
+<BaseLayout
+  title="Preise — Free-Tier, Token-Abrechnung und Abos"
+  description="Kostenlose Modelle, Pay-as-you-go ab $0,04 pro 1 Mio. Tokens, Monatsabos von $5 bis $100 und Enterprise-Verträge mit reservierter Kapazität."
+  path="/de/pricing"
+  locale="de"
+  alternates={[
+    { locale: 'en', href: `${base}/pricing` },
+    { locale: 'de', href: `${base}/de/pricing` },
+    { locale: 'zh', href: `${base}/zh/pricing` },
+  ]}
+  jsonLd={[faqJsonLd, offersJsonLd]}
+>
+  <section class="relative overflow-hidden border-b border-line">
+    <div class="pointer-events-none absolute inset-0 grid-lines opacity-50" aria-hidden="true"></div>
+    <Container width="wide" class="relative py-14 sm:py-16">
+      <p class="eyebrow">Preise</p>
+      <h1 class="mt-3 max-w-3xl text-balance text-[2.1rem] font-semibold leading-[1.08] tracking-[-0.035em] text-fg sm:text-[2.8rem]">
+        Kostenlos testen. Metered versenden. Flat für Planbarkeit.
+      </h1>
+      <p class="mt-4 max-w-2xl text-pretty text-[0.98rem] leading-relaxed text-muted">
+        Ein Konto deckt den ganzen Katalog ab: Free-Group-Modelle kosten nichts, kostenpflichtige
+        Modelle werden pro Token abgerechnet, und Abos ersetzen Rechnungen durch ein Monatskontingent.
+      </p>
+      <div class="mt-6 flex flex-wrap gap-2">
+        <Badge tone="brand" dot>{catalogMeta.freeCount} kostenlose Modelle</Badge>
+        <Badge tone="neutral">Start ohne Karte</Badge>
+        <Badge tone="info">Preise in USD</Badge>
+      </div>
+      <div class="mt-5">
+        <a href="/de/credit" class="btn btn-primary">Guthaben aufladen</a>
+      </div>
+    </Container>
+  </section>
+
+  <Container width="wide" class="py-12">
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {tiers.map((tier) => (
+        <div class={`card depth flex flex-col p-6 ${tier.featured ? 'ring-1 ring-brand/30' : ''}`}>
+          <div class="flex items-center justify-between">
+            <h2 class="text-[0.95rem] font-semibold text-fg">{tier.name}</h2>
+            {tier.featured && <Badge tone="brand">Pay per Use</Badge>}
+          </div>
+          <p class="mt-4 flex flex-wrap items-baseline gap-1">
+            <span class="money text-[1.9rem] font-medium leading-none text-fg">{tier.price}</span>
+            {tier.suffix && <span class="text-[0.76rem] text-faint">{tier.suffix}</span>}
+          </p>
+          <p class="mt-1 text-[0.72rem] uppercase tracking-[0.12em] text-faint">{tier.note}</p>
+          <p class="mt-4 flex-1 text-[0.86rem] leading-relaxed text-muted">{tier.body}</p>
+          <a href={tier.cta.href} class={`btn mt-5 w-full ${tier.featured ? 'btn-primary' : 'btn-secondary'}`}>{tier.cta.label}</a>
+        </div>
+      ))}
+    </div>
+
+    <!-- Metered table -->
+    <section class="mt-14" aria-labelledby="metered">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 id="metered" class="text-[1.15rem] font-semibold tracking-[-0.02em] text-fg">Kostenpflichtige Modelle</h2>
+          <p class="mt-1 text-[0.86rem] text-muted">USD pro 1 Mio. Tokens. Rabatte, wo der Katalog sie ausweist.</p>
+        </div>
+        <a href="/de/models" class="text-[0.82rem] text-brand-text hover:underline">Zum Katalog →</a>
+      </div>
+
+      <div class="mt-5 overflow-hidden rounded-card border border-line">
+        <div class="overflow-x-auto scrollbar-thin">
+          <table class="w-full border-collapse text-left text-[0.85rem]">
+            <caption class="sr-only">Pay-as-you-go-Preise pro Million Tokens</caption>
+            <thead>
+              <tr class="border-b border-line bg-surface-2/70 text-[0.66rem] uppercase tracking-[0.12em] text-faint">
+                <th scope="col" class="px-4 py-3 font-medium">Modell</th>
+                <th scope="col" class="px-4 py-3 font-medium">Anbieter</th>
+                <th scope="col" class="px-4 py-3 text-right font-medium">Input / 1 Mio.</th>
+                <th scope="col" class="px-4 py-3 text-right font-medium">Output / 1 Mio.</th>
+                <th scope="col" class="px-4 py-3 text-right font-medium">Kontext</th>
+              </tr>
+            </thead>
+            <tbody>
+              {paid.map((model) => {
+                const hasDiscount = model.discountInputPer1M !== null && model.discountInputPer1M !== model.inputPer1M
+                return (
+                  <tr class="border-b border-line/70 last:border-0 hover:bg-(--hover)">
+                    <td class="px-4 py-3">
+                      <a href={`/de/models/${model.slug}`} class="font-medium text-fg hover:text-brand-text">{model.name}</a>
+                      <code class="ml-2 font-mono text-[0.68rem] text-faint">{model.id}</code>
+                    </td>
+                    <td class="px-4 py-3 text-muted">{model.provider}</td>
+                    <td class="money px-4 py-3 text-right text-fg">
+                      {hasDiscount ? (
+                        <span class="flex items-baseline justify-end gap-1.5">
+                          <span class="text-brand-text">{formatPrice(effectiveInput(model))}</span>
+                          <span class="text-[0.68rem] text-faint line-through">{formatPrice(model.inputPer1M)}</span>
+                        </span>
+                      ) : (
+                        formatPrice(effectiveInput(model))
+                      )}
+                    </td>
+                    <td class="money px-4 py-3 text-right text-fg">{formatPrice(effectiveOutput(model))}</td>
+                    <td class="px-4 py-3 text-right text-muted">{model.contextWindow}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="mt-3 text-[0.75rem] text-faint">
+        {catalogMeta.count} Modelle insgesamt, darunter {catalogMeta.freeCount} Free-Group-Modelle auf der
+        <a href="/de/models?group=free" class="underline hover:text-muted">Katalogseite</a>. Preise aus dem öffentlichen Katalog-Snapshot vom {catalogMeta.generatedAt.slice(0, 10)}.
+      </p>
+    </section>
+
+    <!-- Subscriptions -->
+    <section class="mt-14" aria-labelledby="subscriptions">
+      <SectionHeading
+        eyebrow="Abos"
+        title="Planbares Monatskontingent von $5 bis $100"
+        description="Bei stabilem Verbrauch ersetzt ein Abo die Einzelrechnungen pro Token durch einen Monatsbetrag. Stufen bei $5, $10, $20, $30 und $100; aktuelles Kontingent und enthaltene Modelle stehen vor der Zahlung im Dashboard."
+      />
+      <div class="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        {['$5', '$10', '$20', '$30', '$100'].map((price, index) => (
+          <div class="card-soft depth p-4">
+            <p class="money text-lg text-fg">{price}<span class="text-[0.72rem] text-faint">/Monat</span></p>
+            <p class="mt-1 text-[0.72rem] text-faint">{index === 4 ? 'Größtes Monatskontingent' : 'Monatskontingent'}</p>
+          </div>
+        ))}
+      </div>
+      <div class="mt-5 flex flex-wrap gap-3">
+        <a href={`${site.appUrl}/subscriptions`} class="btn btn-primary">Abo-Pläne öffnen</a>
+        <a href="/de/contact" class="btn btn-secondary">Nach Volumenpreisen fragen</a>
+      </div>
+    </section>
+
+    <!-- Enterprise -->
+    <section class="mt-14">
+      <div class="card depth p-7 sm:p-8">
+        <div class="grid gap-6 lg:grid-cols-[1.4fr_1fr] lg:items-center">
+          <div>
+            <p class="eyebrow">Enterprise</p>
+            <h2 class="mt-2 text-[1.4rem] font-semibold tracking-[-0.025em] text-fg">Kapazität, Deployment und Papierkram</h2>
+            <p class="mt-3 text-[0.9rem] leading-relaxed text-muted">
+              Reservierter Durchsatz, privates oder selbst gehostetes Deployment, DPA, Subprozessoren
+              und Sicherheitsfragebogen. Wir fassen jedes Engagement schriftlich — ohne Zertifikate,
+              die wir nicht vorzeigen können.
+            </p>
+          </div>
+          <div class="flex flex-col gap-2">
+            <a href="/enterprise" class="btn btn-secondary">Enterprise-Übersicht</a>
+            <a href="/de/contact" class="btn btn-primary">Vertrieb kontaktieren</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="mt-14" aria-labelledby="billing-faq">
+      <h2 id="billing-faq" class="text-[1.15rem] font-semibold tracking-[-0.02em] text-fg">Fragen zur Abrechnung</h2>
+      <div class="mt-5 divide-y divide-line border-y border-line">
+        {faqs.map((faq) => (
+          <details class="group py-4">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-[0.93rem] font-medium text-fg">
+              {faq.q}
+              <svg viewBox="0 0 24 24" class="size-4 shrink-0 text-faint transition-transform group-open:rotate-45" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+              </svg>
+            </summary>
+            <p class="mt-3 pr-8 text-[0.88rem] leading-relaxed text-muted">{faq.a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  </Container>
+</BaseLayout>

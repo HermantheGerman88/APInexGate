@@ -1,0 +1,63 @@
+# Builds the static Astro site and publishes dist/ to GitHub Pages.
+# Enable it under Settings → Pages → Source: "GitHub Actions".
+# For a custom domain set the repository variable PAGES_CNAME (e.g. apinex.bond);
+# without it the site is served from https://<owner>.github.io/<repo>/ and the
+# canonical URLs in the build would be wrong, so PUBLIC_SITE_URL is required too.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Build
+        env:
+          PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL || 'https://apinex.bond' }}
+          PUBLIC_APP_URL: ${{ vars.PUBLIC_APP_URL || 'https://apinex.bond' }}
+          PUBLIC_API_BASE_URL: ${{ vars.PUBLIC_API_BASE_URL || 'https://api.apinex.bond/v1' }}
+        run: npm run build:site
+
+      - name: Custom domain + Jekyll opt-out
+        env:
+          PAGES_CNAME: ${{ vars.PAGES_CNAME }}
+        run: |
+          touch dist/.nojekyll
+          if [ -n "$PAGES_CNAME" ]; then echo "$PAGES_CNAME" > dist/CNAME; fi
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

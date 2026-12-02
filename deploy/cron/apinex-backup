@@ -1,0 +1,24 @@
+# Nächtliches Postgres-Backup (Custom-Format + Prüfsumme, 30 Tage Retention)
+# aufs separate Volume pg-backups — nie auf pg-data. Installieren auf dem VPS
+# (das Volume wird beim nächsten Compose-Redeploy aktiv, erste Datei also
+# frühestens in der Nacht danach):
+#
+#   sudo install -d -o 1000 -g 1000 -m 700 /var/lib/apinex/heartbeat
+#   sudo install -m 600 deploy/cron/apinex-backup /etc/cron.d/apinex-backup
+#   sudo install -m 644 deploy/logrotate/apinex /etc/logrotate.d/apinex
+#
+# MAILTO unten anpassen. Restore-Drill: DATABASE.md §7b (isolierter Container,
+# berührt Prod nie). Kein Restore in `db` von Hand — im Ernstfall nur gezielt
+# nach Runbook, nie mit --clean aus einem ungeprüften Dump.
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+MAILTO=Herxxmann@protonmail.com
+
+# pg_dump um 3:10 (vor dem Reconcile-Fenster ist egal — der Dump ist
+# transaktionskonsistent). Eine Datei pro Tag; Prüfsumme daneben; Retention
+# löscht nur Dateien älter als 30 Tage im Backup-Verzeichnis, sonst nichts.
+# Erfolg meldet last_success an den Watchdog (deploy/cron/apinex-payments).
+# Cron mailt nur bei Ausgabe, nicht bei Exit-Code: Darum landet alles im Log,
+# aber nur bei Exit ungleich 0 zusaetzlich auf stdout (Mail) — dasselbe Muster
+# wie in apinex-migrate. Ohne Re-Emit kaeme bei Fehlschlag nie eine Mail an.
+10 3 * * * root cd /opt/apinex && OUT=$(docker compose -f docker-compose.yml -f deploy/docker-compose.db.yml -f deploy/docker-compose.payments.yml exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc -f /backups/apinex-$(date +\%F).dump && sha256sum /backups/apinex-$(date +\%F).dump > /backups/apinex-$(date +\%F).sha256 && find /backups -maxdepth 1 -name "apinex-*.dump" -mtime +30 -delete -o -name "apinex-*.sha256" -mtime +30 -delete' 2>&1); CODE=$?; echo "$OUT" >> /var/log/apinex-backup.log; if [ "$CODE" -ne 0 ]; then echo "ALARM: backup exit $CODE"; echo "$OUT"; else date +\%s > /var/lib/apinex/heartbeat/backup; fi; exit $CODE

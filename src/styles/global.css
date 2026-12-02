@@ -1,0 +1,566 @@
+@import 'tailwindcss';
+
+/*
+  APInex design tokens — carried over from the Codetrial template so the public
+  site and the dashboard share one visual language: a deep teal-black stage lit
+  by a single mint green. `brand` is the fill colour (buttons, glows, bars);
+  text on dark uses `brand-text`, which passes AA.
+
+  Three runtime themes (see the [data-theme] blocks below): `apinex` is the
+  default dark look, `github-dark` follows the GitHub dark palette, and
+  `github-light` follows the GitHub light palette. Colours below are indirections
+  to per-theme variables so switching needs no rebuild and no extra CSS.
+*/
+@theme {
+  --font-sans: 'Jost Variable', 'Jost', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-raised: var(--raised);
+  --color-chip: var(--chip);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-brand: var(--brand);
+  --color-brand-deep: var(--brand-deep);
+  --color-brand-text: var(--brand-text);
+  --color-on-brand: var(--on-brand);
+  --color-teal: var(--teal);
+  --color-amber: var(--amber);
+  --color-danger: var(--danger);
+  --color-danger-fill: var(--danger-fill);
+  --color-info: var(--info);
+
+  --color-syn-kw: #c79bff;
+  --color-syn-str: #f4bd5a;
+  --color-syn-num: #ff9e7a;
+  --color-syn-fn: #7cc4ff;
+  --color-syn-com: #6f8682;
+
+  --radius-control: 12px;
+  --radius-control-lg: 14px;
+  --radius-card: 22px;
+  --radius-card-sm: 16px;
+  --radius-window: 18px;
+
+  --shadow-float: 0 24px 70px -20px rgb(0 0 0 / 0.75);
+  --shadow-glow: 0 0 0 1px rgb(31 220 138 / 0.35), 0 10px 40px -8px rgb(31 220 138 / 0.45);
+  --shadow-cta: 0 0 0 1px rgb(255 255 255 / 0.12), 0 18px 50px -12px rgb(31 220 138 / 0.35);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-pop: pop 320ms var(--ease-out) both;
+  --animate-rise: rise 700ms var(--ease-out) both;
+  --animate-drift: drift 14s ease-in-out infinite alternate;
+  --animate-glow: glow 4s ease-in-out infinite;
+  --animate-caret: caret 1.1s steps(1) infinite;
+  --animate-marquee: marquee 44s linear infinite;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+
+  @keyframes pop {
+    from { opacity: 0; transform: translateY(6px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes drift {
+    from { transform: translate3d(-2%, 0, 0) rotate(-2deg); }
+    to { transform: translate3d(2%, -2%, 0) rotate(2deg); }
+  }
+  @keyframes glow {
+    0%, 100% { filter: drop-shadow(0 0 6px rgb(31 220 138 / 0.5)); }
+    50% { filter: drop-shadow(0 0 16px rgb(31 220 138 / 0.9)); }
+  }
+  @keyframes caret {
+    0%, 50% { opacity: 1; }
+    50.01%, 100% { opacity: 0; }
+  }
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  @keyframes shimmer {
+    from { background-position: -200% 0; }
+    to { background-position: 200% 0; }
+  }
+}
+
+/* --- Runtime themes -------------------------------------------------------
+   :root with no data-theme is APInex dark, so server-rendered HTML already
+   matches the default before any script runs (no flash). */
+:root,
+:root[data-theme='apinex'] {
+  color-scheme: dark;
+  --bg: #050b0d;
+  --surface: #0a1315;
+  --surface-2: #0e1a1d;
+  --raised: #142427;
+  --chip: #1c2a2d;
+  --line: rgb(190 255 230 / 0.08);
+  --line-strong: rgb(190 255 230 / 0.15);
+  --fg: #edf4f1;
+  --muted: #9fb1ad;
+  --faint: #7c8f8b;
+  --brand: #1fdc8a;
+  --brand-deep: #0b7a4b;
+  --brand-text: #45e8a0;
+  --on-brand: #03160d;
+  --teal: #1aa9a0;
+  --amber: #f4bd5a;
+  --danger: #ff7a7a;
+  --danger-fill: #c4363d;
+  --info: #7cc4ff;
+  --hover: rgb(255 255 255 / 0.05);
+  --win: #071012;
+  --code-bg: rgb(190 255 230 / 0.07);
+  --code-fg: #d7f7e7;
+  --pre-bg: #071012;
+  --pre-fg: #d7e7e2;
+  --sel-fg: #ffffff;
+  --grad-stage: linear-gradient(95deg, #8e9a99 0%, #c9d1cf 40%, #f2f6f4 70%, #b9c4c1 100%);
+  --grad-mint: linear-gradient(100deg, #ffffff 0%, #b8f5d9 45%, #45e8a0 100%);
+}
+
+:root[data-theme='github-dark'] {
+  color-scheme: dark;
+  --bg: #010409;
+  --surface: #0d1117;
+  --surface-2: #151b23;
+  --raised: #1c2128;
+  --chip: #212830;
+  --line: rgb(240 246 252 / 0.1);
+  --line-strong: rgb(240 246 252 / 0.18);
+  --fg: #f0f6fc;
+  --muted: #9198a1;
+  --faint: #656c76;
+  --brand: #238636;
+  --brand-deep: #1f6feb;
+  --brand-text: #4493f8;
+  --on-brand: #ffffff;
+  --teal: #39c5cf;
+  --amber: #d29922;
+  --danger: #f85149;
+  --danger-fill: #da3633;
+  --info: #4493f8;
+  --hover: rgb(240 246 252 / 0.07);
+  --win: #010409;
+  --code-bg: rgb(240 246 252 / 0.1);
+  --code-fg: #e6edf3;
+  --pre-bg: #0d1117;
+  --pre-fg: #e6edf3;
+  --sel-fg: #ffffff;
+  --grad-stage: linear-gradient(95deg, #8b949e 0%, #f0f6fc 45%, #f0f6fc 60%, #8b949e 100%);
+  --grad-mint: linear-gradient(100deg, #f0f6fc 0%, #7ee787 50%, #3fb950 100%);
+}
+
+:root[data-theme='github-light'] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #f6f8fa;
+  --surface-2: #eaeef2;
+  --raised: #e6eaef;
+  --chip: #dfe4ea;
+  --line: #d1d9e0;
+  --line-strong: #b6c0cb;
+  --fg: #1f2328;
+  --muted: #59636e;
+  --faint: #818b98;
+  --brand: #1f883d;
+  --brand-deep: #1a7f37;
+  --brand-text: #0969da;
+  --on-brand: #ffffff;
+  --teal: #0e7a8c;
+  --amber: #9a6700;
+  --danger: #d1242f;
+  --danger-fill: #cf222e;
+  --info: #0969da;
+  --hover: rgb(31 35 40 / 0.06);
+  --win: #f6f8fa;
+  --code-bg: #eff1f3;
+  --code-fg: #1f2328;
+  --pre-bg: #f6f8fa;
+  --pre-fg: #1f2328;
+  --sel-fg: #1f2328;
+  --grad-stage: linear-gradient(95deg, #59636e 0%, #1f2328 45%, #1f2328 60%, #59636e 100%);
+  --grad-mint: linear-gradient(100deg, #1a7f37 0%, #1f883d 50%, #4ac26b 100%);
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    corner-shape: squircle;
+    border-color: var(--color-line);
+  }
+  .round,
+  .round::before,
+  .round::after {
+    corner-shape: round;
+  }
+
+  html {
+    background-color: var(--color-bg);
+    scroll-behavior: smooth;
+    scroll-padding-top: 6rem;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    letter-spacing: -0.005em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    overflow-x: clip;
+  }
+  ::selection {
+    background: rgb(31 220 138 / 0.32);
+    color: var(--sel-fg);
+  }
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+  }
+  button:not(:disabled),
+  [role='button'],
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible,
+  [data-force='focus'] {
+    outline: 2px solid rgb(69 232 160 / 0.85);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* The depth edge: an inset 1px edge plus a highlight along the top, so a
+   surface reads as lit from above. Drawn on ::after so it sits over children
+   that reach the edge. The element must be positioned. */
+@utility depth {
+  border-color: transparent;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow:
+      inset 0 0 0 1px var(--depth-edge, var(--color-line-strong)),
+      inset 0 1.5px 0 var(--depth-highlight, rgb(255 255 255 / 0.08));
+    transition: box-shadow 0.25s;
+  }
+}
+
+@utility text-balance {
+  text-wrap: balance;
+}
+
+@utility text-pretty {
+  text-wrap: pretty;
+}
+
+@utility text-stage {
+  background: var(--grad-stage);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility text-mint {
+  background: var(--grad-mint);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility noise {
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+@utility grid-lines {
+  background-image:
+    linear-gradient(to right, rgb(190 255 230 / 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(190 255 230 / 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 30%, transparent 100%);
+}
+
+/* A quiet reveal that needs no JavaScript. */
+@utility rise-in {
+  animation: var(--animate-rise);
+}
+
+/* --- Shared component classes ------------------------------------------- */
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: var(--radius-control-lg);
+    padding: 0.65rem 1.05rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    transition: background-color 0.2s, color 0.2s, box-shadow 0.2s, border-color 0.2s;
+  }
+  .btn-primary {
+    background: var(--color-brand);
+    color: var(--color-on-brand);
+    box-shadow: var(--shadow-cta);
+  }
+  .btn-primary:hover {
+    background: #43e9a2;
+  }
+  .btn-secondary {
+    border: 1px solid var(--color-line-strong);
+    background: rgb(255 255 255 / 0.03);
+    color: var(--color-fg);
+  }
+  .btn-secondary:hover {
+    background: var(--hover);
+  }
+  .btn-ghost {
+    color: var(--color-muted);
+  }
+  .btn-ghost:hover {
+    color: var(--color-fg);
+    background: var(--hover);
+  }
+  .btn-lg {
+    padding: 0.85rem 1.3rem;
+    font-size: 0.95rem;
+  }
+  .btn-sm {
+    padding: 0.5rem 0.8rem;
+    font-size: 0.8rem;
+  }
+  .card {
+    position: relative;
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+  }
+  .card-soft {
+    position: relative;
+    border-radius: var(--radius-card-sm);
+    background: var(--color-surface-2);
+  }
+  .nav-link {
+    border-radius: 10px;
+    padding: 0.45rem 0.7rem;
+    font-size: 0.86rem;
+    color: var(--color-muted);
+    transition: color 0.2s, background-color 0.2s;
+  }
+  .nav-link:hover {
+    color: var(--color-fg);
+    background: var(--hover);
+  }
+  .nav-link[aria-current='page'] {
+    color: var(--color-fg);
+    background: var(--hover);
+  }
+  .eyebrow {
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--color-brand-text);
+  }
+  .input {
+    width: 100%;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--color-line-strong);
+    background: var(--color-bg);
+    padding: 0.68rem 0.85rem;
+    font-size: 0.9rem;
+    color: var(--color-fg);
+  }
+  .input::placeholder {
+    color: var(--color-faint);
+  }
+  .input:hover {
+    border-color: rgb(190 255 230 / 0.24);
+  }
+  .money {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+}
+
+/* Shiki output inside the dark code window. Dual themes are rendered at build
+   time; the active theme picks its side via CSS variables, not the OS. */
+[data-code-panel] pre {
+  margin: 0;
+  padding: 1rem 1.1rem 1.15rem;
+  overflow-x: auto;
+  background: transparent !important;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1.75;
+}
+[data-code-panel] code {
+  font-family: inherit;
+}
+[data-theme='apinex'] .shiki,
+[data-theme='github-dark'] .shiki {
+  background-color: var(--shiki-dark-bg) !important;
+  color: var(--shiki-dark);
+}
+[data-theme='apinex'] .shiki span,
+[data-theme='github-dark'] .shiki span {
+  color: var(--shiki-dark) !important;
+}
+:root:not([data-theme]) .shiki,
+:root:not([data-theme]) .shiki span {
+  color: var(--shiki-dark) !important;
+}
+:root:not([data-theme]) .shiki {
+  background-color: var(--shiki-dark-bg) !important;
+}
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(190 255 230 / 0.15) transparent;
+}
+
+/* --- Documentation prose -------------------------------------------------
+   Hand-tuned instead of a typography plugin: fewer moving parts, and the
+   colour/spacing tokens are the same ones the rest of the site uses. */
+.doc-prose {
+  color: var(--color-muted);
+  font-size: 1rem;
+  line-height: 1.75;
+}
+.doc-prose > * + * {
+  margin-top: 1.1rem;
+}
+.doc-prose h2 {
+  color: var(--color-fg);
+  font-size: 1.45rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin-top: 2.75rem;
+  scroll-margin-top: 6rem;
+}
+.doc-prose h3 {
+  color: var(--color-fg);
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-top: 2rem;
+  scroll-margin-top: 6rem;
+}
+.doc-prose h4 {
+  color: var(--color-fg);
+  font-size: 0.98rem;
+  font-weight: 600;
+  margin-top: 1.5rem;
+}
+.doc-prose strong {
+  color: var(--color-fg);
+  font-weight: 600;
+}
+.doc-prose a {
+  color: var(--color-brand-text);
+  text-decoration: underline;
+  text-decoration-color: rgb(31 220 138 / 0.35);
+  text-underline-offset: 3px;
+}
+.doc-prose a:hover {
+  text-decoration-color: var(--color-brand);
+}
+.doc-prose ul,
+.doc-prose ol {
+  padding-left: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.doc-prose ul {
+  list-style: disc;
+}
+.doc-prose ol {
+  list-style: decimal;
+}
+.doc-prose li::marker {
+  color: var(--color-brand-deep);
+}
+.doc-prose code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: var(--code-bg);
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+  padding: 0.12em 0.38em;
+  color: var(--code-fg);
+}
+.doc-prose pre {
+  background: var(--pre-bg);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-window);
+  padding: 1rem 1.1rem;
+  overflow-x: auto;
+  font-size: 0.84rem;
+  line-height: 1.65;
+}
+.doc-prose pre code {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--pre-fg);
+  font-size: inherit;
+}
+.doc-prose blockquote {
+  border-left: 2px solid var(--color-brand-deep);
+  padding-left: 1rem;
+  color: var(--color-muted);
+}
+.doc-prose hr {
+  border-color: var(--color-line);
+  margin: 2.5rem 0;
+}
+.doc-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.doc-prose th,
+.doc-prose td {
+  text-align: left;
+  padding: 0.6rem 0.85rem;
+  border-bottom: 1px solid var(--color-line);
+  vertical-align: top;
+}
+.doc-prose th {
+  color: var(--color-fg);
+  font-weight: 600;
+  background: rgb(190 255 230 / 0.03);
+}
+.doc-prose img {
+  border-radius: var(--radius-card-sm);
+  max-width: 100%;
+}

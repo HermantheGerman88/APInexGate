@@ -1,0 +1,67 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import Container from '@/components/Container.astro'
+import BuyCreditForm from '@/components/BuyCreditForm'
+import { site, appLinks } from '@/data/site'
+---
+<BaseLayout
+  title="充值 — APInex API 预付余额"
+  description="使用银行卡或加密货币为 APInex 预付余额充值。支付服务商确认后，余额会计入你所填邮箱对应的账户。"
+  path="/zh/credit"
+  locale="zh"
+  alternates={[
+    { locale: 'en', href: `${site.url}/credit` },
+    { locale: 'de', href: `${site.url}/de/credit` },
+    { locale: 'zh', href: `${site.url}/zh/credit` },
+  ]}
+>
+  <section class="border-b border-line">
+    <Container width="wide" class="py-12 sm:py-14">
+      <p class="eyebrow">充值</p>
+      <h1 class="mt-3 max-w-2xl text-balance text-[2.1rem] font-semibold leading-[1.08] tracking-[-0.035em] text-fg sm:text-[2.6rem]">
+        充值预付余额
+      </h1>
+      <p class="mt-4 max-w-xl text-pretty text-[0.96rem] leading-relaxed text-muted">
+        支持银行卡和加密货币支付。支付服务商确认后余额立即到账——无需订阅，没有最低期限，我们的服务器也不会接触银行卡信息。
+      </p>
+      <p class="mt-3 text-[0.78rem] text-faint">以欧元结算 · 每次充值 5 至 500 欧元</p>
+    </Container>
+  </section>
+
+  <Container width="wide" class="py-10">
+    <div class="grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+      <BuyCreditForm client:load locale="zh" />
+
+      <aside class="flex flex-col gap-4">
+        <div class="card-soft depth p-5">
+          <h2 class="text-[0.9rem] font-semibold text-fg">如何操作</h2>
+          <ol class="mt-3 flex flex-col gap-3 text-[0.84rem] leading-relaxed text-muted">
+            <li>
+              <span class="font-medium text-fg">1. 金额与邮箱。</span>请填写 APInex 账户的邮箱，余额会计入该账户。
+            </li>
+            <li>
+              <span class="font-medium text-fg">2. 支付。</span>将跳转到 Stripe（银行卡）或 NOWPayments（加密货币）。
+            </li>
+            <li>
+              <span class="font-medium text-fg">3. 返回本页。</span>服务商确认后本页会显示结果，余额可在控制台查看。
+            </li>
+          </ol>
+        </div>
+
+        <div class="card-soft depth p-5">
+          <h2 class="text-[0.9rem] font-semibold text-fg">已有账户？</h2>
+          <p class="mt-1.5 text-[0.84rem] leading-relaxed text-muted">
+            API Key、用量和当前余额都在控制台中。
+          </p>
+          <a href={appLinks.login} class="btn btn-secondary btn-sm mt-3 w-full">打开控制台</a>
+        </div>
+
+        <p class="text-[0.74rem] leading-relaxed text-faint">
+          继续即表示你接受
+          <a href="/zh/legal/terms" class="underline hover:text-muted">服务条款</a>和
+          <a href="/zh/legal/privacy" class="underline hover:text-muted">隐私政策</a>。
+        </p>
+      </aside>
+    </div>
+  </Container>
+</BaseLayout>

@@ -78,7 +78,10 @@ export type AuthSuccess = {
 }
 
 export const userApi = {
-  me: () => request<{ user: CustomerUser; expiresAt: string }>('/api/user/me'),
+  session: () =>
+    request<{ authenticated: boolean; user: CustomerUser | null; expiresAt: string | null }>(
+      '/api/user/session',
+    ),
   ackLevel: () => request<{ level: AccountLevel }>('/api/user/level/ack', { method: 'POST' }),
   publicLevels: () => request<{ levels: PublicLevel[]; totalToMaxUsd: number }>('/api/public/levels'),
 

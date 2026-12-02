@@ -1,0 +1,161 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import Container from '@/components/Container.astro'
+import SectionHeading from '@/components/SectionHeading.astro'
+import Badge from '@/components/Badge.astro'
+import { site, appLinks } from '@/data/site'
+
+const scopes = [
+  {
+    title: 'Dedicated capacity',
+    body: 'Reserved throughput for your account, so a launch or a batch job does not compete with free-tier traffic.',
+    tag: 'Contracted',
+  },
+  {
+    title: 'Private deployment',
+    body: 'APInexGate runs in your VPC or on your hardware with your own provider keys. Your prompts never leave your network.',
+    tag: 'Self-hosted',
+  },
+  {
+    title: 'White-label',
+    body: 'Run the gateway under your brand for internal teams or your own customers, with your pricing and your domain.',
+    tag: 'Reseller',
+  },
+  {
+    title: 'Procurement pack',
+    body: 'DPA, subprocessor list, security questionnaire answers, architecture description and invoice billing.',
+    tag: 'Documents',
+  },
+  {
+    title: 'Identity at the edge',
+    body: 'In a self-hosted deployment, put the dashboard behind your IdP with an OIDC or SAML reverse proxy. No shared local accounts.',
+    tag: 'Deployment',
+  },
+  {
+    title: 'Support and escalation',
+    body: 'A named technical contact, a response-time target and a shared channel, agreed in the contract rather than implied.',
+    tag: 'Contracted',
+  },
+]
+
+const phases = [
+  { step: '01', title: 'Scoping', body: 'Models, volume, data location, deployment shape and the constraints your security team will ask about.' },
+  { step: '02', title: 'Security review', body: 'Questionnaire, architecture and data-flow description, DPA draft and subprocessors.' },
+  { step: '03', title: 'Pilot', body: 'A contained workload with agreed success criteria: quality, latency, cost per request.' },
+  { step: '04', title: 'Contract and rollout', body: 'Written scope, SLA if agreed, invoicing, and a migration plan off the pilot key.' },
+]
+---
+<BaseLayout
+  title="Enterprise — dedicated capacity, private deployment, procurement"
+  description="Run APInexGate in your own environment, reserve capacity on the hosted API, and buy with a DPA, security review and invoice billing."
+  path="/enterprise"
+  alternates={[
+    { locale: 'en', href: `${site.url}/enterprise` },
+    { locale: 'de', href: `${site.url}/de/enterprise` },
+    { locale: 'zh', href: `${site.url}/zh/enterprise` },
+  ]}
+>
+  <section class="relative overflow-hidden border-b border-line">
+    <div class="pointer-events-none absolute inset-0 grid-lines opacity-50" aria-hidden="true"></div>
+    <Container width="wide" class="relative py-14 sm:py-20">
+      <div class="max-w-3xl">
+        <Badge tone="brand" dot>Enterprise</Badge>
+        <h1 class="mt-5 text-balance text-[2.2rem] font-semibold leading-[1.06] tracking-[-0.04em] text-fg sm:text-[3rem]">
+          The same gateway, on your terms
+        </h1>
+        <p class="mt-5 text-pretty text-[1.02rem] leading-relaxed text-muted">
+          APInex is open source at the core, which changes the enterprise conversation: you can
+          inspect the gateway, run it yourself, or buy the managed service with a contract. We scope
+          each engagement in writing and do not publish certifications or SLAs we cannot evidence.
+        </p>
+        <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+          <a href="/contact" class="btn btn-primary btn-lg">Talk to us</a>
+          <a href={site.repos.gate} target="_blank" rel="noreferrer noopener" class="btn btn-secondary btn-lg">
+            Inspect the gateway
+          </a>
+        </div>
+      </div>
+    </Container>
+  </section>
+
+  <Container width="wide" class="py-16">
+    <SectionHeading
+      eyebrow="Scope"
+      title="What an enterprise engagement can include"
+      description="Each item below is agreed per engagement. Nothing here is a claim that a specific certificate or feature is already in place for every customer."
+    />
+    <div class="mt-9 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {scopes.map((scope) => (
+        <div class="card depth flex flex-col p-5">
+          <div class="flex items-start justify-between gap-3">
+            <h3 class="text-[0.96rem] font-semibold text-fg">{scope.title}</h3>
+            <Badge tone="neutral">{scope.tag}</Badge>
+          </div>
+          <p class="mt-2 text-[0.86rem] leading-relaxed text-muted">{scope.body}</p>
+        </div>
+      ))}
+    </div>
+
+    <div class="mt-14 grid gap-10 lg:grid-cols-[1fr_1fr]">
+      <section aria-labelledby="security-posture">
+        <h2 id="security-posture" class="text-[1.35rem] font-semibold tracking-[-0.025em] text-fg">Security posture, stated plainly</h2>
+        <div class="mt-5 space-y-3 text-[0.9rem] leading-relaxed text-muted">
+          <p>
+            Traffic to the hosted API is encrypted with TLS. The gateway forwards the request to the
+            model provider you select; that provider processes the payload under its own terms.
+            APInex does not use your content to train models.
+          </p>
+          <p>
+            For regulated workloads, the usual answer is a private deployment: APInexGate in your
+            network with your provider contracts. Then retention, residency and network access are
+            yours to define and audit.
+          </p>
+          <p>
+            We do not claim SOC 2, ISO 27001 or a specific data-residency guarantee unless it is
+            part of your signed agreement. Ask for the current subprocessor list and the security
+            questionnaire before you need them.
+          </p>
+        </div>
+        <a href="/security" class="mt-5 inline-block text-[0.85rem] text-brand-text hover:underline">Security overview →</a>
+      </section>
+
+      <section aria-labelledby="how-it-runs">
+        <h2 id="how-it-runs" class="text-[1.35rem] font-semibold tracking-[-0.025em] text-fg">How we work</h2>
+        <ol class="mt-5 flex flex-col gap-4">
+          {phases.map((phase) => (
+            <li class="flex gap-4">
+              <span class="money mt-0.5 text-[0.72rem] text-brand-text">{phase.step}</span>
+              <div>
+                <p class="text-[0.92rem] font-medium text-fg">{phase.title}</p>
+                <p class="mt-1 text-[0.85rem] leading-relaxed text-muted">{phase.body}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </div>
+
+    <section class="mt-16">
+      <div class="relative overflow-hidden rounded-card border border-brand/25 bg-surface p-8 sm:p-10">
+        <div class="pointer-events-none absolute inset-0 grid-lines opacity-30" aria-hidden="true"></div>
+        <div class="relative grid gap-8 lg:grid-cols-[1.5fr_1fr] lg:items-center">
+          <div>
+            <p class="eyebrow">Get started</p>
+            <h2 class="mt-2 text-balance text-[1.6rem] font-semibold tracking-[-0.03em] text-fg">
+              Bring your security questionnaire and your workload
+            </h2>
+            <p class="mt-3 max-w-xl text-[0.92rem] leading-relaxed text-muted">
+              Tell us the models, the volume and where the data has to live. We will answer with a
+              deployment shape and a written scope, not a brochure.
+            </p>
+          </div>
+          <div class="flex flex-col gap-2">
+            <a href="/contact" class="btn btn-primary">Contact sales</a>
+            <a href="/docs/self-hosting" class="btn btn-secondary">Read the self-hosting guide</a>
+            <a href={appLinks.register} class="btn btn-ghost">Start with a free key</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </Container>
+</BaseLayout>

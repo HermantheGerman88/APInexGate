@@ -1,0 +1,59 @@
+# Alertmanager für die APInex-Ops-Alerts — Mail-Empfänger für die Regeln aus
+# deploy/alert-rules.yml.
+#
+# Diese Vorlage ist committet. Gelesen wird deploy/alertmanager/alertmanager.yml
+# (gitignored, eine Kopie dieser Datei); das Monitoring-Overlay mountet dieses
+# Verzeichnis nach /etc/alertmanager. Einrichtung, Testalarm und Fehlersuche
+# stehen in README.md daneben.
+#
+# Zu ersetzen sind nur die drei Werte unten (Smarthost, Absender, Benutzer) —
+# dieselben wie in /etc/msmtp/msmtprc (Cron-Mails, PAYMENTS.md §6b). Das
+# Passwort steht nie hier: es kommt aus /etc/alertmanager/smtp-password (Datei
+# smtp-password daneben, root, Modus 440, Gruppe 65534 = nobody im Container).
+global:
+  # Ein Alarm gilt als erledigt, wenn ihn resolve_timeout lange niemand mehr
+  # bestätigt; die Regeln steuern über for: selbst, wann sie feuern.
+  resolve_timeout: 5m
+  smtp_smarthost: 'smtp.example.com:587'
+  smtp_from: 'cron@example.com'
+  smtp_auth_username: 'relay@example.com'
+  smtp_auth_password_file: '/etc/alertmanager/smtp-password'
+  # Port 587 mit STARTTLS; ohne TLS verschickt Go keine Mail an fremde Hosts.
+  smtp_require_tls: true
+  smtp_hello: 'apinex.bond'
+
+route:
+  receiver: 'email-ops'
+  # Ein Alarmname + eine Schwere pro Mail: ein Ausfall, der mehrere Regeln
+  # gleichzeitig auslöst, erzeugt so eine Mail statt elf.
+  group_by: ['alertname', 'severity']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    # page = jemand muss jetzt hinsehen: früher raus, stündlich erinnern.
+    - matchers:
+        - 'severity="page"'
+      receiver: 'email-ops'
+      group_wait: 10s
+      repeat_interval: 1h
+
+inhibit_rules:
+  # Ist der Exporter weg, sind Raten- und Limit-Alarme nur Folgefehler.
+  - source_matchers: ['alertname="SiteDown"']
+    target_matchers: ['alertname=~"High5xxRate|RateLimitSpike|ContactLimitFiring"']
+  # Dasselbe für den Payments-Service: ohne Scrape ist jede Rate 0 und jeder
+  # Gauge-Vergleich wertlos.
+  - source_matchers: ['alertname="PaymentsDown"']
+    target_matchers:
+      - 'alertname=~"PaymentsCheckoutFailing|PaymentsUsageClamped|PaymentsOrdersStuckPending|PaymentsDeferredRefundsStale|PaymentsSchemaSkew|PaymentsSchemaDrift"'
+
+receivers:
+  - name: 'email-ops'
+    email_configs:
+      # Dieselbe Mailbox wie MAILTO in deploy/cron/apinex-* (Alarm-Mailbox,
+      # BREAK-GLASS.md): Cron, Dead-Man und Prometheus landen zusammen.
+      - to: 'Herxxmann@protonmail.com'
+        # Auch die Entwarnung mailen — der Betreff sagt FIRING bzw. RESOLVED,
+        # sonst bleibt unklar, ob ein Alarm noch steht.
+        send_resolved: true

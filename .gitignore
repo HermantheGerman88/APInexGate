@@ -9,7 +9,9 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+.astro
 dist
+dist-gate
 dist-ssr
 dist-server
 *.local
@@ -52,3 +54,31 @@ data/activity-logs/
 *.njsproj
 *.sln
 *.sw?
+
+# Cloud-Port: Payments-Service und Ops-Overlays. Echte Secrets nie committen,
+# die Vorlagen (.example) bleiben versioniert.
+deploy/.env.payments
+deploy/.env.svix
+deploy/.env.offsite
+deploy/.env.db
+!deploy/.env.payments.example
+!deploy/.env.offsite.example
+!deploy/.env.db.example
+deploy/msmtp/msmtprc
+deploy/msmtp/password
+deploy/alertmanager/alertmanager.yml
+deploy/alertmanager/smtp-password
+*.bundle
+
+# Local backups, copies and one-off exports — never repository content.
+* - Kopie.*
+*.bak-*
+api-1.json
+api-1.yaml
+VPS-DeployAPInex.pdf
+theme-github-light.png
+linkcheck-dist.txt
+artifacts/
+
+# Legacy standalone cloud export (own .git) — not part of this repository.
+apinex-website/

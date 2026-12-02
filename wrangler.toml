@@ -1,0 +1,8 @@
+# Cloudflare Pages project (static Astro build).
+# Deploy: npx wrangler pages deploy dist --project-name apinex-website
+# or connect the repo in the Cloudflare dashboard (build: npm run build:site, output: dist).
+# `_headers` and `_redirects` come from public/ and land in dist/.
+
+name = "apinex-website"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-11-25"

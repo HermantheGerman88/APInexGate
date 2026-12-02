@@ -1,0 +1,183 @@
+---
+import BaseLayout from './BaseLayout.astro'
+import Container from '@/components/Container.astro'
+import DocsSearch from '@/components/DocsSearch'
+import type { Locale } from '@/i18n/config'
+import type { LocaleTarget } from '@/i18n/config'
+import { appLinks } from '@/data/site'
+
+export interface DocsEntry {
+  id: string
+  title: string
+  description: string
+  section: string
+}
+
+interface Props {
+  title: string
+  description: string
+  headings?: { depth: number; slug: string; text: string }[]
+  entryId?: string
+  locale?: Locale
+  alternates?: LocaleTarget[]
+  /** Pre-sorted entries of this locale's docs collection. */
+  entries: DocsEntry[]
+  /** URL prefix for article links, e.g. '/docs' or '/de/docs'. */
+  basePath?: string
+  /** Search index JSON URL for this locale. */
+  searchIndexUrl?: string
+  indexLabel?: string
+  allPagesLabel?: string
+  previousLabel?: string
+  nextLabel?: string
+  tocLabel?: string
+  ctaTitle?: string
+  ctaButton?: string
+  searchStrings?: Parameters<typeof DocsSearch>[0]['strings']
+}
+
+const {
+  title,
+  description,
+  headings = [],
+  entryId,
+  locale = 'en',
+  alternates = [],
+  entries,
+  basePath = '/docs',
+  searchIndexUrl = '/docs-index.json',
+  indexLabel = 'Documentation',
+  allPagesLabel = 'All pages',
+  previousLabel = 'Previous',
+  nextLabel = 'Next',
+  tocLabel = 'On this page',
+  ctaTitle = 'Need a key to try this?',
+  ctaButton = 'Start free',
+  searchStrings,
+} = Astro.props
+
+const sections = [...new Set(entries.map((entry) => entry.section))]
+const currentIndex = entries.findIndex((entry) => entry.id === entryId)
+const previous = currentIndex > 0 ? entries[currentIndex - 1] : null
+const next = currentIndex >= 0 && currentIndex < entries.length - 1 ? entries[currentIndex + 1] : null
+const tocItems = headings.filter((heading) => heading.depth === 2)
+---
+<BaseLayout
+  title={title}
+  description={description}
+  path={entryId ? `${basePath}/${entryId}` : basePath}
+  locale={locale}
+  alternates={alternates}
+>
+  <Container width="wide" class="py-10 lg:py-14">
+    <div class="grid gap-10 lg:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[220px_minmax(0,1fr)_190px]">
+      <aside class="lg:sticky lg:top-20 lg:self-start">
+        <div class="mb-6 flex flex-col gap-3">
+          <a href={basePath} class="text-[0.72rem] font-medium uppercase tracking-[0.18em] text-faint hover:text-fg">
+            {indexLabel}
+          </a>
+          <DocsSearch client:load strings={searchStrings} indexUrl={searchIndexUrl} basePath={basePath} />
+        </div>
+
+        <details class="group rounded-card-sm border border-line bg-surface/50 lg:hidden" open>
+          <summary class="flex cursor-pointer items-center justify-between px-4 py-3 text-sm font-medium text-fg">
+            {allPagesLabel}
+            <svg viewBox="0 0 24 24" class="size-4 text-faint transition-transform group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </summary>
+          <nav class="flex flex-col gap-5 px-4 pb-4" aria-label={indexLabel}>
+            {sections.map((section) => (
+              <div>
+                <p class="mb-2 text-[0.64rem] font-semibold uppercase tracking-[0.16em] text-faint">{section}</p>
+                <ul class="flex flex-col gap-1">
+                  {entries.filter((entry) => entry.section === section).map((entry) => (
+                    <li>
+                      <a
+                        href={`${basePath}/${entry.id}`}
+                        class="block rounded-md px-2 py-1.5 text-[0.85rem] text-muted hover:bg-(--hover) hover:text-fg"
+                        aria-current={entry.id === entryId ? 'page' : undefined}
+                      >
+                        {entry.title}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
+        </details>
+
+        <nav class="hidden flex-col gap-6 lg:flex" aria-label={indexLabel}>
+          {sections.map((section) => (
+            <div>
+              <p class="mb-2 text-[0.64rem] font-semibold uppercase tracking-[0.16em] text-faint">{section}</p>
+              <ul class="flex flex-col gap-0.5 border-l border-line">
+                {entries.filter((entry) => entry.section === section).map((entry) => (
+                  <li>
+                    <a
+                      href={`${basePath}/${entry.id}`}
+                      class={`-ml-px block border-l py-1.5 pl-3 text-[0.84rem] transition-colors ${
+                        entry.id === entryId
+                          ? 'border-brand text-fg'
+                          : 'border-transparent text-muted hover:border-line-strong hover:text-fg'
+                      }`}
+                      aria-current={entry.id === entryId ? 'page' : undefined}
+                    >
+                      {entry.title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+
+        <div class="mt-8 hidden rounded-card-sm border border-line bg-surface/60 p-4 lg:block">
+          <p class="text-[0.78rem] leading-relaxed text-muted">{ctaTitle}</p>
+          <a href={appLinks.register} class="btn btn-primary btn-sm mt-3 w-full">{ctaButton}</a>
+        </div>
+      </aside>
+
+      <div class="min-w-0">
+        <article class="doc-prose max-w-[760px]">
+          <slot />
+        </article>
+
+        <nav class="mt-14 grid gap-3 border-t border-line pt-6 sm:grid-cols-2" aria-label="Pagination">
+          {previous ? (
+            <a href={`${basePath}/${previous.id}`} class="card-soft depth p-4 transition-colors hover:bg-raised">
+              <span class="text-[0.68rem] uppercase tracking-[0.14em] text-faint">{previousLabel}</span>
+              <span class="mt-1 block text-[0.9rem] font-medium text-fg">{previous.title}</span>
+            </a>
+          ) : (
+            <span />
+          )}
+          {next && (
+            <a href={`${basePath}/${next.id}`} class="card-soft depth p-4 text-right transition-colors hover:bg-raised sm:col-start-2">
+              <span class="text-[0.68rem] uppercase tracking-[0.14em] text-faint">{nextLabel}</span>
+              <span class="mt-1 block text-[0.9rem] font-medium text-fg">{next.title}</span>
+            </a>
+          )}
+        </nav>
+      </div>
+
+      <aside class="hidden xl:block">
+        {tocItems.length > 0 && (
+          <div class="sticky top-20">
+            <p class="mb-3 text-[0.64rem] font-semibold uppercase tracking-[0.16em] text-faint">{tocLabel}</p>
+            <ul class="flex flex-col gap-1.5 border-l border-line">
+              {tocItems.map((heading) => (
+                <li>
+                  <a href={`#${heading.slug}`} class="-ml-px block border-l border-transparent py-1 pl-3 text-[0.8rem] leading-snug text-muted hover:border-brand hover:text-fg">
+                    {heading.text}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </aside>
+    </div>
+  </Container>
+</BaseLayout>

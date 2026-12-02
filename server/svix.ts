@@ -7,6 +7,16 @@ import { Svix } from 'svix'
 
 export const ORDER_PAID_EVENT = 'order.paid' as const
 
+// Short timeout so invalid/dummy keys fail fast instead of hanging
+// the request. Gutschrift bleibt unbeeinflusst (fail-open).
+const SVIX_TIMEOUT_MS = 8000
+
+// Region matters: a key sent to the wrong server answers 401/403. The project
+// keys are EU keys, so EU is the default (the SDK defaults to US).
+function svixServerUrl(): string {
+  return String(process.env.SVIX_SERVER_URL || 'https://api.eu.svix.com').trim()
+}
+
 export type OrderPaidPayload = {
   provider: string
   kind: 'topup' | 'subscription' | 'rpm'
@@ -40,13 +50,22 @@ export async function emitOrderPaid(
   const { apiKey, appId, enabled } = svixConfig()
   if (!enabled) return { sent: false, reason: 'disabled' }
   try {
-    const svix = new Svix(apiKey)
-    const message = await svix.message.create(appId, {
+    const svix = new Svix(apiKey, { serverUrl: svixServerUrl(), requestTimeout: SVIX_TIMEOUT_MS })
+    const send = svix.message.create(appId, {
       eventType: ORDER_PAID_EVENT,
       payload: payload as unknown as Record<string, unknown>,
       ...(opts.eventId ? { eventId: svixEventId(opts.eventId) } : {}),
     })
-    return { sent: true, reason: 'sent', messageId: (message as { id?: string })?.id ?? null }
+    const timeout = new Promise<never>((_, reject) => {
+      const timer: ReturnType<typeof globalThis.setTimeout> = globalThis.setTimeout(
+        () => reject(new Error('svix timeout after ' + String(SVIX_TIMEOUT_MS) + 'ms')),
+        SVIX_TIMEOUT_MS,
+      )
+      const unref = (timer as unknown as { unref?: unknown }).unref
+      if (typeof unref === 'function') (unref as () => void).call(timer)
+    })
+    const message = (await Promise.race([send, timeout])) as { id?: string }
+    return { sent: true, reason: 'sent', messageId: message?.id ?? null }
   } catch (error) {
     console.error('[svix] order.paid send failed', error)
     return { sent: false, reason: 'send_failed', error: error instanceof Error ? error.message : String(error) }
@@ -57,7 +76,6 @@ export function emitOrderPaidFireAndForget(
   payload: OrderPaidPayload,
   opts: { eventId?: string } = {},
 ): void {
-  void emitOrderPaid(payload, opts).catch((error) => {
-    console.error('[svix] order.paid fire-and-forget failed', error)
-  })
+  // emitOrderPaid never throws (it catches internally), so no .catch needed.
+  void emitOrderPaid(payload, opts)
 }

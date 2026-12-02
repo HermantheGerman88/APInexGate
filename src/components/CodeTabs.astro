@@ -1,0 +1,132 @@
+---
+import { createHash } from 'node:crypto'
+import { codeToHtml } from 'shiki'
+
+interface Tab {
+  label: string
+  lang: string
+  code: string
+}
+interface Props {
+  tabs: Tab[]
+  title?: string
+  class?: string
+  compact?: boolean
+}
+const { tabs, title = 'Terminal', class: className = '', compact = false } = Astro.props
+// Stable id from the content instead of Math.random(): random ids made every
+// build emit different HTML for unchanged pages (no reproducible dist/, noisy
+// artifact diffs) and would break aria-controls on any future hydration.
+const uid = createHash('sha256')
+  .update(`${title}\u0000${tabs.map((tab) => `${tab.label}\u0000${tab.lang}\u0000${tab.code}`).join('\u0001')}`)
+  .digest('hex')
+  .slice(0, 7)
+
+const escape = (value: string) =>
+  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+const panels = await Promise.all(
+  tabs.map(async (tab) => {
+    try {
+      return await codeToHtml(tab.code.trim(), {
+        lang: tab.lang,
+        themes: { light: 'github-light', dark: 'github-dark-default' },
+      })
+    } catch {
+      return `<pre><code>${escape(tab.code.trim())}</code></pre>`
+    }
+  }),
+)
+---
+<div class={`relative overflow-hidden rounded-window bg-(--win) depth ${className}`} data-code-window>
+  <div class="flex items-center justify-between gap-3 border-b border-line px-3 py-2">
+    <div class="flex min-w-0 items-center gap-2">
+      <span class="hidden shrink-0 items-center gap-1 sm:flex" aria-hidden="true">
+        <span class="size-2 rounded-full bg-[#ff5f57]/70"></span>
+        <span class="size-2 rounded-full bg-[#febc2e]/70"></span>
+        <span class="size-2 rounded-full bg-[#28c840]/70"></span>
+      </span>
+      <div class="flex min-w-0 gap-0.5 overflow-x-auto scrollbar-thin" role="tablist" aria-label={`${title} examples`}>
+        {tabs.map((tab, i) => (
+          <button
+            type="button"
+            role="tab"
+            id={`${uid}-tab-${i}`}
+            aria-controls={`${uid}-panel-${i}`}
+            aria-selected={i === 0 ? 'true' : 'false'}
+            tabindex={i === 0 ? 0 : -1}
+            data-code-tab={i}
+            class="rounded-md px-2.5 py-1 font-mono text-[0.7rem] text-faint transition-colors hover:text-fg aria-selected:bg-(--hover) aria-selected:text-fg"
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+    </div>
+    <button
+      type="button"
+      data-code-copy
+      class="shrink-0 rounded-md border border-line-strong px-2 py-1 font-mono text-[0.66rem] uppercase tracking-wider text-faint transition-colors hover:text-fg"
+      aria-label="Copy code"
+    >
+      Copy
+    </button>
+  </div>
+  {panels.map((html, i) => (
+    <div
+      id={`${uid}-panel-${i}`}
+      role="tabpanel"
+      aria-labelledby={`${uid}-tab-${i}`}
+      data-code-panel={i}
+      hidden={i !== 0}
+      class={compact ? 'text-[0.78rem]' : ''}
+      set:html={html}
+    />
+  ))}
+</div>
+
+<script>
+  for (const windowEl of document.querySelectorAll<HTMLElement>('[data-code-window]')) {
+    const tabs = [...windowEl.querySelectorAll<HTMLButtonElement>('[data-code-tab]')]
+    const panels = [...windowEl.querySelectorAll<HTMLElement>('[data-code-panel]')]
+    const copy = windowEl.querySelector<HTMLButtonElement>('[data-code-copy]')
+
+    const select = (index: number) => {
+      tabs.forEach((tab, i) => {
+        const active = i === index
+        tab.setAttribute('aria-selected', active ? 'true' : 'false')
+        tab.tabIndex = active ? 0 : -1
+      })
+      panels.forEach((panel, i) => {
+        panel.hidden = i !== index
+      })
+    }
+
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => select(i))
+      tab.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
+        event.preventDefault()
+        const next = event.key === 'ArrowRight' ? (i + 1) % tabs.length : (i - 1 + tabs.length) % tabs.length
+        select(next)
+        tabs[next]?.focus()
+      })
+    })
+
+    copy?.addEventListener('click', async () => {
+      const visible = panels.find((panel) => !panel.hidden)
+      if (!visible) return
+      const text = visible.innerText
+      try {
+        await navigator.clipboard.writeText(text)
+        const original = copy.textContent
+        copy.textContent = 'Copied'
+        setTimeout(() => {
+          copy.textContent = original
+        }, 1600)
+      } catch {
+        copy.textContent = 'Ctrl+C'
+      }
+    })
+  }
+</script>

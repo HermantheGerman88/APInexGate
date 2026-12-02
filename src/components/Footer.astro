@@ -1,0 +1,69 @@
+---
+import Container from './Container.astro'
+import Logo from './Logo.astro'
+import Badge from './Badge.astro'
+import type { Locale } from '@/i18n/config'
+import { localizePath, localizeLink } from '@/i18n/config'
+import { site, appLinks } from '@/data/site'
+import { en } from '@/i18n/en'
+import { de } from '@/i18n/de'
+import { zh } from '@/i18n/zh'
+
+interface Props {
+  locale?: Locale
+}
+
+const { locale = 'en' } = Astro.props
+const t = { en, de, zh }[locale].footer
+const year = new Date().getFullYear()
+---
+<footer class="mt-24 border-t border-line bg-surface/40">
+  <Container width="wide" class="py-14">
+    <div class="grid gap-10 lg:grid-cols-[1.4fr_repeat(4,minmax(0,1fr))]">
+      <div class="max-w-xs">
+        <Logo href={localizePath(locale, '/')} />
+        <p class="mt-4 text-[0.86rem] leading-relaxed text-muted">
+          {t.tagline}
+        </p>
+        <div class="mt-4 flex flex-wrap items-center gap-2">
+          <a href={localizeLink(locale, '/status')} class="no-underline"><Badge tone="brand" dot>{t.liveStatus}</Badge></a>
+          <Badge tone="neutral">{t.openaiCompatible}</Badge>
+        </div>
+        <div class="mt-5 flex flex-col gap-1.5 text-[0.82rem]">
+          <a href={appLinks.dashboard} class="text-muted transition-colors hover:text-fg">{t.dashboard}</a>
+          <a href={localizeLink(locale, '/contact')} class="text-muted transition-colors hover:text-fg">{t.contact}</a>
+        </div>
+      </div>
+
+      {t.groups.map((group) => (
+        <nav aria-label={group.title}>
+          <h2 class="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-faint">{group.title}</h2>
+          <ul class="mt-4 flex flex-col gap-2.5">
+            {group.links.map((link) => (
+              <li>
+                <a href={localizeLink(locale, link.href)} class="text-[0.86rem] text-muted transition-colors hover:text-fg">
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ))}
+    </div>
+
+    <div class="mt-12 flex flex-col gap-4 border-t border-line pt-6 text-[0.78rem] text-faint sm:flex-row sm:items-center sm:justify-between">
+      <p>© {year} {site.legalName}. {t.rights}</p>
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+        {t.bottom.map((link) => (
+          <a href={localizeLink(locale, link.href)} class="transition-colors hover:text-muted">{link.label}</a>
+        ))}
+        <a href={site.repos.gate} target="_blank" rel="noreferrer noopener" class="transition-colors hover:text-muted">
+          APInexGate (MIT)
+        </a>
+        <a href={site.repos.newApi} target="_blank" rel="noreferrer noopener" class="transition-colors hover:text-muted">
+          new-api (AGPL-3.0)
+        </a>
+      </div>
+    </div>
+  </Container>
+</footer>

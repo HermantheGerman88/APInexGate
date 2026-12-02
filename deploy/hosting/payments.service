@@ -1,0 +1,21 @@
+# Systemd-Unit für VPS ohne Container. Platzhalter anpassen:
+# <user> = Service-User, <repo> = Pfad zum Repo (enthält payments/ + deploy/).
+# Node 22 aufs System (NodeSource setup_22.x). Env aus deploy/.env.payments.
+[Unit]
+Description=APInex payments service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=<user>
+WorkingDirectory=<repo>/payments
+EnvironmentFile=<repo>/deploy/.env.payments
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node src/server.mjs
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

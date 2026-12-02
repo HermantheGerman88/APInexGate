@@ -1,0 +1,101 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import Container from '@/components/Container.astro'
+import Badge from '@/components/Badge.astro'
+import { catalogMeta, models } from '@/data/catalog'
+import { site } from '@/data/site'
+
+const base = site.url
+
+const newestModels = [...models]
+  .sort((a, b) => a.name.localeCompare(b.name))
+  .filter((model) => model.group === 'paid')
+  .slice(0, 5)
+
+const entries = [
+  {
+    date: catalogMeta.generatedAt.slice(0, 10),
+    tag: '目录',
+    title: `目录快照：${catalogMeta.count} 个模型，${catalogMeta.freeCount} 个免费`,
+    body: `公开目录端点现在直接供给本站。快照包含 ${catalogMeta.count} 个模型 ID、每 1M tokens 的输入输出价格、上下文窗口、工具与视觉标识、健康值和免费层权重。本站的每个目录页面和价格表都在构建时由它生成。`,
+    items: newestModels.map((model) => `${model.name} — ${model.id}`),
+  },
+  {
+    date: catalogMeta.sourceHealthCheckedAt ? catalogMeta.sourceHealthCheckedAt.slice(0, 10) : catalogMeta.generatedAt.slice(0, 10),
+    tag: '平台',
+    title: '带健康检查的模型目录',
+    body: '模型健康状态现已是公开目录载荷的一部分。状态页按供应商分组，模型页展示上次检查的状态——离线模型在请求失败之前就可见。',
+    items: ['健康值：live、partial、unavailable', '状态页按供应商分组', '模型页展示最后已知状态'],
+  },
+  {
+    date: '2026-11-24',
+    tag: '网站',
+    title: '公开站点、文档与企业页面',
+    body: '营销站点现为静态构建：带筛选和可分享 URL 的模型目录、带成本计算器的模型详情页、对比、价格、十五篇带客户端搜索的文档，以及企业、安全与法律板块。',
+    items: ['每条路由独立的静态 HTML 与元数据', '构建时生成文档搜索索引', '带 honeypot 与时间陷阱的联系表单'],
+  },
+  {
+    date: '2026-11-24',
+    tag: '文档',
+    title: '迁移与自托管指南',
+    body: '两篇指南回答实际问题：改个 base URL 就从 OpenAI 或 Anthropic 迁过来；用 SQLite、反向代理和真正能流式输出的配置自己运行 APInexGate。',
+    items: ['带回滚的迁移清单', 'nginx 流式配置', '备份与升级说明'],
+  },
+]
+---
+<BaseLayout
+  title="更新日志 — 目录、平台与网站更新"
+  description="APInex 的产品与目录更新：模型覆盖、健康数据、文档与站点变更。"
+  path="/zh/changelog"
+  locale="zh"
+  alternates={[
+    { locale: 'en', href: `${base}/changelog` },
+    { locale: 'de', href: `${base}/de/changelog` },
+    { locale: 'zh', href: `${base}/zh/changelog` },
+  ]}
+>
+  <section class="border-b border-line">
+    <Container width="wide" class="py-12 sm:py-14">
+      <p class="eyebrow">更新日志</p>
+      <h1 class="mt-3 text-[2.1rem] font-semibold leading-[1.08] tracking-[-0.035em] text-fg sm:text-[2.6rem]">
+        变了什么，什么时候变的
+      </h1>
+      <p class="mt-4 max-w-xl text-[0.96rem] leading-relaxed text-muted">
+        目录与平台记录，最新在前。新模型会自动进入目录；本页只记录值得用一句话说明的变化。
+      </p>
+    </Container>
+  </section>
+
+  <Container width="narrow" class="py-12">
+    <ol class="flex flex-col gap-8">
+      {entries.map((entry) => (
+        <li class="relative border-l border-line pl-6">
+          <span class="absolute -left-[5px] top-1.5 size-2.5 rounded-full border border-bg bg-brand" aria-hidden="true"></span>
+          <div class="flex flex-wrap items-center gap-2">
+            <time class="money text-[0.75rem] text-faint" datetime={entry.date}>{entry.date}</time>
+            <Badge tone="neutral">{entry.tag}</Badge>
+          </div>
+          <h2 class="mt-2 text-balance text-[1.15rem] font-semibold tracking-[-0.02em] text-fg">{entry.title}</h2>
+          <p class="mt-2 text-[0.89rem] leading-relaxed text-muted">{entry.body}</p>
+          {entry.items.length > 0 && (
+            <ul class="mt-3 flex flex-col gap-1.5">
+              {entry.items.map((item) => (
+                <li class="flex gap-2 text-[0.84rem] text-muted">
+                  <span class="mt-1.5 size-1 shrink-0 rounded-full bg-brand/60" aria-hidden="true"></span>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </li>
+      ))}
+    </ol>
+
+    <div class="mt-12 rounded-card border border-line bg-surface/50 p-5">
+      <p class="text-[0.86rem] leading-relaxed text-muted">
+        机器可读目录：<a href={catalogMeta.source} class="text-brand-text hover:underline">{catalogMeta.source}</a>。
+        暂无 RSS；目录端点是自动化的稳定来源。
+      </p>
+    </div>
+  </Container>
+</BaseLayout>

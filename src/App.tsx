@@ -5,20 +5,20 @@ import { CustomerShell } from './components/CustomerShell'
 
 import { ToastProvider } from './components/Toast'
 import { userApi } from './auth/userApi'
-import { ApiKeys } from './pages/ApiKeys'
-import { Docs } from './pages/Docs'
-import { Usage } from './pages/Usage'
-import { Billing } from './pages/Billing'
-import { Dashboard } from './pages/Dashboard'
-import { Landing } from './pages/Landing'
-import { PricingPage } from './pages/Pricing'
-import { StatusPage } from './pages/Status'
+import { ApiKeys } from './gate-pages/ApiKeys'
+import { Docs } from './gate-pages/Docs'
+import { Usage } from './gate-pages/Usage'
+import { Billing } from './gate-pages/Billing'
+import { Dashboard } from './gate-pages/Dashboard'
+import { Landing } from './gate-pages/Landing'
+import { PricingPage } from './gate-pages/Pricing'
+import { StatusPage } from './gate-pages/Status'
 
 
-import { Models } from './pages/Models'
-import { Subscriptions } from './pages/Subscriptions'
-import { Playground } from './pages/Playground'
-import { Rpm } from './pages/Rpm'
+import { Models } from './gate-pages/Models'
+import { Subscriptions } from './gate-pages/Subscriptions'
+import { Playground } from './gate-pages/Playground'
+import { Rpm } from './gate-pages/Rpm'
 
 const AdminAuth = lazy(() => import('./admin/AdminAuth').then((m) => ({ default: m.AdminAuth })))
 const AdminLayout = lazy(() => import('./admin/AdminLayout').then((m) => ({ default: m.AdminLayout })))
@@ -330,9 +330,9 @@ function SessionHomeRedirect() {
   useEffect(() => {
     let cancelled = false
     userApi
-      .me()
-      .then(() => {
-        if (!cancelled) setTarget('/overview')
+      .session()
+      .then((data) => {
+        if (!cancelled) setTarget(data.authenticated ? '/overview' : '/')
       })
       .catch(() => {
         if (!cancelled) setTarget('/')

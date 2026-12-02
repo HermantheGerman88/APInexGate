@@ -1,0 +1,102 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import Container from '@/components/Container.astro'
+import Badge from '@/components/Badge.astro'
+import { catalogMeta, models } from '@/data/catalog'
+import { site } from '@/data/site'
+
+const base = site.url
+
+const newestModels = [...models]
+  .sort((a, b) => a.name.localeCompare(b.name))
+  .filter((model) => model.group === 'paid')
+  .slice(0, 5)
+
+const entries = [
+  {
+    date: catalogMeta.generatedAt.slice(0, 10),
+    tag: 'Katalog',
+    title: `Katalog-Snapshot: ${catalogMeta.count} Modelle, ${catalogMeta.freeCount} kostenlos`,
+    body: `Der öffentliche Katalog-Endpunkt speist diese Seite jetzt direkt. Der Snapshot bündelt ${catalogMeta.count} Modell-IDs, Input- und Output-Preise pro 1 Mio. Tokens, Kontextfenster, Tool- und Vision-Flags, Health-Werte und Free-Tier-Gewichte. Jede Katalogseite und jede Preistabelle wird daraus zur Build-Zeit generiert.`,
+    items: newestModels.map((model) => `${model.name} — ${model.id}`),
+  },
+  {
+    date: catalogMeta.sourceHealthCheckedAt ? catalogMeta.sourceHealthCheckedAt.slice(0, 10) : catalogMeta.generatedAt.slice(0, 10),
+    tag: 'Plattform',
+    title: 'Health-geprüfter Modellkatalog',
+    body: 'Modell-Health ist jetzt Teil der öffentlichen Katalog-Payload. Die Statusseite gruppiert sie nach Anbieter, und die Modellseiten zeigen den Stand der letzten Prüfung — ein Offline-Modell ist also sichtbar, bevor eine Anfrage scheitert.',
+    items: ['Health-Werte: live, partial, unavailable', 'Statusseite nach Anbieter gruppiert', 'Modellseiten zeigen den letzten bekannten Stand'],
+  },
+  {
+    date: '2026-11-24',
+    tag: 'Website',
+    title: 'Öffentliche Seite, Dokumentation und Enterprise-Seiten',
+    body: 'Die Marketingseite ist jetzt ein statischer Build: ein Modellkatalog mit Filtern und teilbaren URLs, Modelldetailseiten mit Kostenrechner, Vergleich, Preise, fünfzehn Dokuseiten mit clientseitiger Suche sowie die Enterprise-, Security- und Legal-Bereiche.',
+    items: ['Statisches HTML pro Route mit eigenen Metadaten', 'Doku-Suchindex zur Build-Zeit gebaut', 'Kontaktformular mit Honeypot und Time-Trap'],
+  },
+  {
+    date: '2026-11-24',
+    tag: 'Doku',
+    title: 'Migrations- und Self-Hosting-Leitfäden',
+    body: 'Zwei Leitfäden beantworten die praktischen Fragen: der Umzug von OpenAI oder Anthropic per Base-URL-Wechsel, und der Eigenbetrieb von APInexGate mit SQLite, Reverse-Proxy und Streaming, das wirklich streamt.',
+    items: ['Migrations-Checkliste mit Rollback', 'nginx-Streaming-Konfiguration', 'Backup- und Upgrade-Hinweise'],
+  },
+]
+---
+<BaseLayout
+  title="Changelog — Katalog-, Plattform- und Website-Updates"
+  description="Produkt- und Katalog-Updates für APInex: Modellabdeckung, Health-Daten, Dokumentation und Seitenänderungen."
+  path="/de/changelog"
+  locale="de"
+  alternates={[
+    { locale: 'en', href: `${base}/changelog` },
+    { locale: 'de', href: `${base}/de/changelog` },
+    { locale: 'zh', href: `${base}/zh/changelog` },
+  ]}
+>
+  <section class="border-b border-line">
+    <Container width="wide" class="py-12 sm:py-14">
+      <p class="eyebrow">Changelog</p>
+      <h1 class="mt-3 text-[2.1rem] font-semibold leading-[1.08] tracking-[-0.035em] text-fg sm:text-[2.6rem]">
+        Was sich geändert hat — und wann
+      </h1>
+      <p class="mt-4 max-w-xl text-[0.96rem] leading-relaxed text-muted">
+        Katalog- und Plattformnotizen, neueste zuerst. Neue Modelle erscheinen automatisch im
+        Katalog; diese Seite hält die Änderungen fest, die einen menschlichen Satz verdienen.
+      </p>
+    </Container>
+  </section>
+
+  <Container width="narrow" class="py-12">
+    <ol class="flex flex-col gap-8">
+      {entries.map((entry) => (
+        <li class="relative border-l border-line pl-6">
+          <span class="absolute -left-[5px] top-1.5 size-2.5 rounded-full border border-bg bg-brand" aria-hidden="true"></span>
+          <div class="flex flex-wrap items-center gap-2">
+            <time class="money text-[0.75rem] text-faint" datetime={entry.date}>{entry.date}</time>
+            <Badge tone="neutral">{entry.tag}</Badge>
+          </div>
+          <h2 class="mt-2 text-balance text-[1.15rem] font-semibold tracking-[-0.02em] text-fg">{entry.title}</h2>
+          <p class="mt-2 text-[0.89rem] leading-relaxed text-muted">{entry.body}</p>
+          {entry.items.length > 0 && (
+            <ul class="mt-3 flex flex-col gap-1.5">
+              {entry.items.map((item) => (
+                <li class="flex gap-2 text-[0.84rem] text-muted">
+                  <span class="mt-1.5 size-1 shrink-0 rounded-full bg-brand/60" aria-hidden="true"></span>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </li>
+      ))}
+    </ol>
+
+    <div class="mt-12 rounded-card border border-line bg-surface/50 p-5">
+      <p class="text-[0.86rem] leading-relaxed text-muted">
+        Maschinenlesbarer Katalog: <a href={catalogMeta.source} class="text-brand-text hover:underline">{catalogMeta.source}</a>.
+        RSS gibt es noch nicht; der Katalog-Endpunkt ist die stabile Quelle für Automatisierung.
+      </p>
+    </div>
+  </Container>
+</BaseLayout>

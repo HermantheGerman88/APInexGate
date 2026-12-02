@@ -1,0 +1,28 @@
+---
+interface Props {
+  tone?: 'neutral' | 'brand' | 'amber' | 'info' | 'danger'
+  dot?: boolean
+  class?: string
+}
+const { tone = 'neutral', dot = false, class: className = '' } = Astro.props
+const tones = {
+  neutral: 'border-line-strong bg-(--hover) text-muted',
+  brand: 'border-brand/30 bg-brand/[0.09] text-brand-text',
+  amber: 'border-amber/30 bg-amber/[0.08] text-amber',
+  info: 'border-info/30 bg-info/[0.08] text-info',
+  danger: 'border-danger/30 bg-danger/[0.08] text-danger',
+}
+const dots = {
+  neutral: 'bg-faint',
+  brand: 'bg-brand',
+  amber: 'bg-amber',
+  info: 'bg-info',
+  danger: 'bg-danger',
+}
+---
+<span
+  class={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.7rem] font-medium leading-none tracking-[0.02em] ${tones[tone]} ${className}`}
+>
+  {dot && <span class={`size-1.5 rounded-full ${dots[tone]}`} aria-hidden="true"></span>}
+  <slot />
+</span>

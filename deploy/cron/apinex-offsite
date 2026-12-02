@@ -1,0 +1,27 @@
+# Verschlüsselter Offsite-Push der Nightly-Dumps (age + S3-kompatibles Storage).
+# Läuft nach dem lokalen Dump (3:10 Uhr), damit DB und Backups nie nur auf
+# derselben Platte und demselben VPS liegen. Der VPS kann nur verschlüsseln
+# (AGE_RECIPIENT enthält den Public Key); entschlüsselt wird offline.
+# Installieren auf dem VPS (Compose-Stack liegt unter /opt/apinex):
+#
+#   sudo apt install -y age awscli
+#   sudo install -d -o 1000 -g 1000 -m 700 /var/lib/apinex/heartbeat
+#   sudo install -m 600 deploy/.env.offsite.example deploy/.env.offsite
+#   sudoedit deploy/.env.offsite   # Bucket/Keys/AGE_RECIPIENT eintragen
+#   sudo chmod 600 deploy/.env.offsite && sudo chown root:root deploy/.env.offsite
+#   sudo install -m 600 deploy/cron/apinex-offsite /etc/cron.d/apinex-offsite
+#   sudo install -m 644 deploy/logrotate/apinex /etc/logrotate.d/apinex
+#
+# Ablauf und Restore: DATABASE.md §7c. Retention offsite: Lifecycle-Regel im
+# Bucket (z. B. 90 Tage) — das Skript löscht offsite nie etwas.
+# MAILTO unten ist die echte Ops-Adresse (eingetragen 27.11.2026).
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+MAILTO=Herxxmann@protonmail.com
+
+# Offsite-Push um 3:40 (nach dem lokalen Dump um 3:10). Config aus
+# deploy/.env.offsite (600, root-only). Cron mailt nur bei Ausgabe, nicht bei
+# Exit-Code: Darum landet alles im Log, aber nur bei Exit ungleich 0
+# zusaetzlich auf stdout (Mail) — dasselbe Muster wie in apinex-migrate. Der
+# Heartbeat schreibt nur bei Exit 0 und lässt den Watchdog sonst eskalieren.
+40 3 * * * root cd /opt/apinex && OUT=$(set -a; . ./deploy/.env.offsite; set +a; ./deploy/offsite/push-offsite.sh 2>&1); CODE=$?; echo "$OUT" >> /var/log/apinex-offsite.log; if [ "$CODE" -ne 0 ]; then echo "ALARM: offsite exit $CODE"; echo "$OUT"; else date +\%s > /var/lib/apinex/heartbeat/offsite; fi; exit $CODE

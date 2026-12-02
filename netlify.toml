@@ -1,0 +1,16 @@
+# Netlify configuration — static Astro build.
+# Only the build is configured here; redirects and headers ship inside
+# dist/ via public/_redirects and public/_headers.
+
+[build]
+  command = "npm run build:site"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  # Override per site in the Netlify UI when the canonical origin differs.
+  PUBLIC_SITE_URL = "https://apinex.bond"
+
+# All redirects live in public/_redirects (Netlify reads dist/_redirects natively).
+# Do not duplicate routes here — two sources of truth diverge silently.
+

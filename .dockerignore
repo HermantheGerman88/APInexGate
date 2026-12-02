@@ -1,0 +1,62 @@
+# `.dockerignore`-Muster matchen den vollen Pfad: `node_modules` allein meint
+# nur das Verzeichnis auf oberster Ebene, nicht payments/node_modules.
+**/node_modules
+dist
+dist-gate
+.git
+
+# Lokale Git-Bundles sind Backups, kein Build-Input (je ~1,6 MB).
+*.bundle
+
+# Tests laufen im Checkout, nicht im Runtime-Image.
+payments/test
+.gitignore
+.astro
+npm-debug.log*
+*.local
+.DS_Store
+
+# Env files never enter the build context, at any depth (`**/` because a
+# pattern without it only matches the top level). Only the two templates below
+# stay — they carry no values.
+**/.env
+**/.env.*
+!.env.example
+!deploy/.env.db.example
+
+# CI/host configs are not needed inside the image build.
+.github
+
+# Review and deploy notes are documentation, not build input.
+REVIEW.md
+DEPLOY-GUIDE.md
+DEPLOY-READY.md
+
+# The legacy standalone cloud export (its own repo) is not part of the image
+# build; its scripts and docs are not authoritative for this repository.
+# payments/ must stay in the context: payments/Dockerfile builds from the repo
+# root (deploy/docker-compose.payments.yml) and copies payments/* + deploy/db.
+apinex-website
+
+# Live runtime state (SQLite + WAL, activity logs) — never build input, and the
+# build stage would otherwise copy the customer database into its layer.
+data
+
+# Operator secrets. The *.example templates stay; these are the real files.
+providers.json
+models.json
+proxy.txt
+deploy/msmtp/msmtprc
+deploy/msmtp/password
+deploy/alertmanager/alertmanager.yml
+deploy/alertmanager/smtp-password
+
+# Local backups, copies and one-off exports that are not build input.
+*.bak-*
+* - Kopie.*
+TOTALVERLUST-UMSCHLAG.md
+linkcheck-dist.txt
+api-1.json
+api-1.yaml
+theme-github-light.png
+VPS-DeployAPInex.pdf

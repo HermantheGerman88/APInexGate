@@ -1,0 +1,594 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import Container from '@/components/Container.astro'
+import SectionHeading from '@/components/SectionHeading.astro'
+import Badge from '@/components/Badge.astro'
+import CodeTabs from '@/components/CodeTabs.astro'
+import {
+  catalogMeta,
+  showcaseModels,
+  cheapestPaid,
+  getModel,
+  effectiveInput,
+  effectiveOutput,
+  formatContext,
+  formatPrice,
+  vendorFamilies,
+} from '@/data/catalog'
+import { site, appLinks } from '@/data/site'
+
+const base = site.apiBaseUrl
+const freeExample = getModel('free-gemini-3-8-flash') ?? showcaseModels[0]
+const cheapest = cheapestPaid[0]
+const generated = catalogMeta.generatedAt.slice(0, 10)
+const siteUrl = site.url
+
+const heroTabs = [
+  {
+    label: 'cURL',
+    lang: 'bash',
+    code: `curl ${base}/chat/completions \\\\\n  -H "Authorization: Bearer $APINEX_API_KEY" \\\\\n  -H "Content-Type: application/json" \\\\\n  -d '{\n    "model": "${freeExample.id}",\n    "messages": [{ "role": "user", "content": "用一句话解释 SSE。" }],\n    "stream": true\n  }'`,
+  },
+  {
+    label: 'TypeScript',
+    lang: 'ts',
+    code: `import OpenAI from 'openai'\n\nconst client = new OpenAI({\n  apiKey: process.env.APINEX_API_KEY,\n  baseURL: '${base}',\n})\n\nconst stream = await client.chat.completions.create({\n  model: '${freeExample.id}',\n  messages: [{ role: 'user', content: '用一句话解释 SSE。' }],\n  stream: true,\n})\n\nfor await (const chunk of stream) {\n  process.stdout.write(chunk.choices[0]?.delta?.content ?? '')\n}`,
+  },
+  {
+    label: 'Python',
+    lang: 'python',
+    code: `import os\nfrom openai import OpenAI\n\nclient = OpenAI(\n    api_key=os.environ["APINEX_API_KEY"],\n    base_url="${base}",\n)\n\nstream = client.chat.completions.create(\n    model="${freeExample.id}",\n    messages=[{"role": "user", "content": "用一句话解释 SSE。"}],\n    stream=True,\n)\n\nfor chunk in stream:\n    print(chunk.choices[0].delta.content or "", end="")`,
+  },
+]
+
+const developerTabs = [
+  {
+    label: '工具调用',
+    lang: 'ts',
+    code: `const response = await client.chat.completions.create({\n  model: '${freeExample.id}',\n  messages: [{ role: 'user', content: '柏林今天天气怎么样？' }],\n  tools: [{\n    type: 'function',\n    function: {\n      name: 'get_weather',\n      description: '查询某城市的实时天气',\n      parameters: {\n        type: 'object',\n        properties: { city: { type: 'string' } },\n        required: ['city'],\n      },\n    },\n  }],\n})\n\nconsole.log(response.choices[0].message.tool_calls)`,
+  },
+  {
+    label: '视觉',
+    lang: 'ts',
+    code: `const response = await client.chat.completions.create({\n  model: '${freeExample.id}',\n  messages: [{\n    role: 'user',\n    content: [\n      { type: 'text', text: '这张截图里有什么？' },\n      { type: 'image_url', image_url: { url: 'https://example.com/shot.png' } },\n    ],\n  }],\n})\n\nconsole.log(response.choices[0].message.content)`,
+  },
+  {
+    label: '列出模型',
+    lang: 'bash',
+    code: `curl ${base}/models \\\\\n  -H "Authorization: Bearer $APINEX_API_KEY"`,
+  },
+]
+
+const values = [
+  {
+    title: '一个接口代替八个',
+    body: 'OpenAI、Anthropic、Google、DeepSeek、Qwen、Kimi、GLM 与 Grok，共用一个兼容 OpenAI 的 API。换个 base URL，客户端不用动。',
+    icon: 'M4 7h16M4 12h10M4 17h6',
+  },
+  {
+    title: '开箱即兼容',
+    body: 'Chat Completions、Responses、Anthropic Messages 与 Decision 端点，官方 OpenAI 与 Anthropic SDK 无需改动直接可用。',
+    icon: 'M8 4v16M16 4v16M4 8h16M4 16h16',
+  },
+  {
+    title: '免费通道与扁平价格',
+    body: `${catalogMeta.freeCount} 个免费模型，之后按量低至每百万 token ${cheapest ? formatPrice(effectiveInput(cheapest)) : '$0.04'}。无座位费，起步无需绑卡。`,
+    icon: 'M12 3v18M6 8h9a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h10',
+  },
+]
+
+const plans = [
+  {
+    name: '免费版',
+    price: '$0',
+    note: '无需绑卡',
+    points: [`${catalogMeta.freeCount} 个免费模型`, '多数模型 100 万 token 上下文', '兼容 OpenAI 的 API', '控制台密钥与用量'],
+    cta: { label: '免费开始', href: appLinks.register },
+  },
+  {
+    name: '按量付费',
+    price: cheapest ? formatPrice(effectiveInput(cheapest)) : '$0.04',
+    suffix: '/ 每百万起',
+    note: '按 token 计量',
+    points: [`全部 ${catalogMeta.count} 个模型`, '输入输出分别计价', '免费别名一直免费', '无月度最低消费'],
+    cta: { label: '查看价格', href: '/zh/pricing' },
+  },
+  {
+    name: '订阅',
+    price: '$5',
+    suffix: '/月',
+    note: '$5 到 $100',
+    points: ['月度配额', '订阅专属模型', '无逐笔账单', '随时在控制台取消'],
+    cta: { label: '查看方案', href: `${site.appUrl}/subscriptions` },
+  },
+  {
+    name: '企业版',
+    price: '定制',
+    note: '合同与开票',
+    points: ['独享容量', '自托管或私有部署', '数据处理协议与安全评审', '采购支持'],
+    cta: { label: '联系我们', href: '/enterprise' },
+  },
+]
+
+const faqs = [
+  {
+    q: '这个 API 真的兼容 OpenAI 吗？',
+    a: '是的。客户端指向 https://api.apinex.bond/v1，请求与响应的格式与 OpenAI Chat Completions 完全一致。官方 TypeScript 与 Python 的 openai SDK 只需改 base URL 和密钥即可使用。',
+  },
+  {
+    q: '哪些模型可以免费使用？',
+    a: `免费分组（ID 以 free/ 开头）的模型按 token 零收费，目录目前收录 ${catalogMeta.freeCount} 个，包括 Gemini 3.8 Flash、DeepSeek V4.1 Flash 与 Qwen 3.8 MAX。免费请求附带配额权重。`,
+  },
+  {
+    q: '用量如何计费？',
+    a: '按量付费按 token 计量，输入输出按每百万分别定价。订阅是包月的固定费用加配额。免费分组模型不计费。',
+  },
+  {
+    q: '你们会保留我的提示词和回答吗？',
+    a: '网关把请求转发给上游厂商，不会拿你的内容训练模型。留存情况取决于厂商与部署方式，合同细节见安全页与数据处理协议。',
+  },
+  {
+    q: '网关可以自己部署吗？',
+    a: '可以。APInexGate 是 MIT 协议开源的 Fastify + SQLite 服务，可以跑在你自己的基础设施上。托管 API 就是同一网关的托管版本。',
+  },
+  {
+    q: '厂商故障时会发生什么？',
+    a: '目录带健康检查，请求可以路由到另一个模型家族。可用性发布在状态页，合同级 SLA 按企业合作单独约定。',
+  },
+]
+
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((faq) => ({
+    '@type': 'Question',
+    name: faq.q,
+    acceptedAnswer: { '@type': 'Answer', text: faq.a },
+  })),
+}
+
+const softwareJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'APInex',
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'Web',
+  description: '一个兼容 OpenAI 的前沿模型统一接口：免费档、按量计费与企业部署。',
+  offers: [
+    { '@type': 'Offer', name: '免费版', price: '0', priceCurrency: 'USD' },
+    { '@type': 'Offer', name: '按量付费', price: String(cheapest?.inputPer1M ?? 0.04), priceCurrency: 'USD' },
+  ],
+}
+---
+<BaseLayout
+  title="APInex — 一个接口，覆盖所有模型"
+  description="OpenAI、Anthropic、Google、DeepSeek 等前沿模型共用一个接口。改一行 base URL，SDK 不用换，按任务选模型——能免费用就免费用，该付费就付费。"
+  path="/zh"
+  locale="zh"
+  alternates={[
+    { locale: 'en', href: `${siteUrl}/` },
+    { locale: 'de', href: `${siteUrl}/de` },
+    { locale: 'zh', href: `${siteUrl}/zh` },
+  ]}
+  jsonLd={[faqJsonLd, softwareJsonLd]}
+>
+  <!-- Hero -->
+  <section class="relative overflow-hidden">
+    <div class="pointer-events-none absolute inset-0 grid-lines opacity-60" aria-hidden="true"></div>
+    <div
+      class="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full opacity-40 blur-[120px]"
+      style="background: radial-gradient(closest-side, rgba(31,220,138,0.28), transparent 70%)"
+      aria-hidden="true"
+    >
+    </div>
+
+    <Container width="wide" class="relative pb-14 pt-14 sm:pt-20 lg:pb-20">
+      <div class="grid items-center gap-12 lg:grid-cols-[1.02fr_1fr] lg:gap-14">
+        <div class="rise-in">
+          <div class="flex flex-wrap items-center gap-2">
+            <Badge tone="brand" dot>{catalogMeta.count} 个模型在线</Badge>
+            <Badge tone="neutral">兼容 OpenAI</Badge>
+            <Badge tone="info">{catalogMeta.freeCount} 个免费</Badge>
+          </div>
+
+          <h1 class="mt-6 text-balance text-[2.6rem] font-semibold leading-[1.03] tracking-[-0.04em] sm:text-[3.4rem] lg:text-[3.75rem]">
+            <span class="text-stage">一个接口，</span><br />
+            <span class="text-mint">覆盖所有模型。</span>
+          </h1>
+
+          <p class="mt-6 max-w-xl text-pretty text-[1.02rem] leading-relaxed text-muted">
+            OpenAI、Anthropic、Google、DeepSeek 等前沿模型共用一个接口。
+            改一行 base URL，SDK 不用换，按任务挑选最合适的模型——
+            能免费用就免费用，该付费就付费。
+          </p>
+
+          <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+            <a href={appLinks.register} class="btn btn-primary btn-lg">
+              免费开始
+              <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </a>
+            <a href="/zh/models" class="btn btn-secondary btn-lg">浏览目录</a>
+          </div>
+
+          <dl class="mt-10 grid max-w-lg grid-cols-2 gap-x-6 gap-y-4 border-t border-line pt-6 sm:grid-cols-4">
+            <div>
+              <dt class="text-[0.68rem] uppercase tracking-[0.14em] text-faint">模型</dt>
+              <dd class="money mt-1 text-lg text-fg">{catalogMeta.count}</dd>
+            </div>
+            <div>
+              <dt class="text-[0.68rem] uppercase tracking-[0.14em] text-faint">免费档</dt>
+              <dd class="mt-1 text-lg text-fg">{catalogMeta.freeCount} 个模型</dd>
+            </div>
+            <div>
+              <dt class="text-[0.68rem] uppercase tracking-[0.14em] text-faint">厂商</dt>
+              <dd class="mt-1 text-lg text-fg">{vendorFamilies.length}</dd>
+            </div>
+            <div>
+              <dt class="text-[0.68rem] uppercase tracking-[0.14em] text-faint">需要绑卡</dt>
+              <dd class="mt-1 text-lg text-fg">否</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="relative">
+          <div
+            class="pointer-events-none absolute -inset-6 rounded-[36px] opacity-30 blur-2xl"
+            style="background: radial-gradient(60% 60% at 60% 20%, rgba(31,220,138,0.35), transparent 70%)"
+            aria-hidden="true"
+          >
+          </div>
+          <CodeTabs tabs={heroTabs} title="快速上手" class="relative" />
+          <p class="mt-3 flex items-center gap-2 text-[0.75rem] text-faint">
+            <span class="size-1.5 rounded-full bg-brand" aria-hidden="true"></span>
+            目录同步于 {generated} · {catalogMeta.count} 个模型 · 免费分组 ID 以 <code class="font-mono">free/</code> 开头
+          </p>
+        </div>
+      </div>
+    </Container>
+
+    <!-- Provider strip -->
+    <div class="relative border-y border-line bg-surface/30 py-5">
+      <div class="overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
+        <div class="flex w-max animate-marquee items-center gap-10 motion-reduce:animate-none">
+          {[...vendorFamilies, ...vendorFamilies].map((vendor) => (
+            <span class="whitespace-nowrap text-[0.92rem] font-medium tracking-[-0.01em] text-faint">{vendor}</span>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Value props -->
+  <section class="py-20">
+    <Container width="wide">
+      <SectionHeading
+        eyebrow="为什么选 APInex"
+        title="为拒绝押注单一厂商的团队而造"
+        description="这是一个网关，不是一个新模型。一份合同、一把密钥、一种请求格式覆盖所有模型家族——质量、价格或延迟变化时，随时切换。"
+      />
+      <div class="mt-10 grid gap-4 md:grid-cols-3">
+        {values.map((value) => (
+          <div class="card depth p-6">
+            <span class="grid size-10 place-items-center rounded-control bg-brand/10 text-brand-text">
+              <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+                <path d={value.icon} />
+              </svg>
+            </span>
+            <h3 class="mt-4 text-[1.02rem] font-semibold text-fg">{value.title}</h3>
+            <p class="mt-2 text-[0.9rem] leading-relaxed text-muted">{value.body}</p>
+          </div>
+        ))}
+      </div>
+    </Container>
+  </section>
+
+  <!-- Catalog preview -->
+  <section class="border-y border-line bg-surface/20 py-20">
+    <Container width="wide">
+      <div class="flex flex-wrap items-end justify-between gap-6">
+        <SectionHeading
+          eyebrow="目录实时预览"
+          title="六个值得先看的模型"
+          description="价格、上下文窗口与能力在构建时直接取自公开目录接口——不是营销表格里抄的。"
+        />
+        <a href="/zh/models" class="btn btn-secondary">全部 {catalogMeta.count} 个模型</a>
+      </div>
+
+      <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {showcaseModels.map((model) => (
+          <a href={`/zh/models/${model.slug}`} class="card depth group flex flex-col p-5 transition-colors hover:bg-raised">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <p class="truncate font-medium text-fg group-hover:text-brand-text">{model.name}</p>
+                <p class="mt-0.5 text-[0.75rem] text-faint">{model.provider} · {model.group === 'free' ? '免费分组' : '计量付费'}</p>
+              </div>
+              {model.group === 'free' ? <Badge tone="brand">免费</Badge> : <Badge tone="neutral">{formatPrice(effectiveInput(model))}/每百万</Badge>}
+            </div>
+
+            <dl class="mt-5 grid grid-cols-3 gap-2 border-t border-line pt-4 text-[0.78rem]">
+              <div>
+                <dt class="text-faint">输入</dt>
+                <dd class="money mt-0.5 text-fg">{effectiveInput(model) === 0 ? '免费' : formatPrice(effectiveInput(model))}</dd>
+              </div>
+              <div>
+                <dt class="text-faint">输出</dt>
+                <dd class="money mt-0.5 text-fg">{effectiveOutput(model) === 0 ? '免费' : formatPrice(effectiveOutput(model))}</dd>
+              </div>
+              <div>
+                <dt class="text-faint">上下文</dt>
+                <dd class="mt-0.5 text-fg">{formatContext(model)}</dd>
+              </div>
+            </dl>
+
+            <div class="mt-4 flex flex-wrap items-center gap-1.5">
+              {model.capabilities.length === 0 && <span class="text-[0.72rem] text-faint">仅文本</span>}
+              {model.capabilities.map((cap) => (
+                <span class="rounded border border-line-strong px-1.5 py-0.5 text-[0.65rem] text-muted">
+                  {cap === 'tools' ? '工具调用' : cap === 'vision' ? '视觉' : cap}
+                </span>
+              ))}
+              <span class="ml-auto font-mono text-[0.68rem] text-faint group-hover:text-brand-text">详情 →</span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </Container>
+  </section>
+
+  <!-- Developer experience -->
+  <section class="py-20">
+    <Container width="wide">
+      <div class="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+        <div>
+          <SectionHeading
+            eyebrow="开发者体验"
+            title="你手头的 SDK 就是集成方式"
+            description="没有定制客户端，没有新的鉴权流程，没有要维护的封装包。把 OpenAI 或 Anthropic SDK 指向 APInex，直接开工。"
+          />
+          <ul class="mt-7 flex flex-col gap-3">
+            {[
+              'Chat Completions、Responses 与 Anthropic Messages 端点',
+              'Server-Sent Events 流式、工具调用与视觉透传',
+              '/v1/models 模型目录，余额与订阅触手可及',
+              '面向高速分类模型的 Decision 端点',
+            ].map((item) => (
+              <li class="flex gap-3 text-[0.92rem] text-muted">
+                <svg viewBox="0 0 24 24" class="mt-0.5 size-4 shrink-0 text-brand" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="m5 12 4 4L19 6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                {item}
+              </li>
+            ))}
+          </ul>
+          <div class="mt-8 flex flex-wrap gap-3">
+            <a href="/docs/quickstart" class="btn btn-primary">阅读快速上手</a>
+            <a href="/docs/api-reference" class="btn btn-secondary">API 参考</a>
+          </div>
+        </div>
+        <CodeTabs tabs={developerTabs} title="示例" />
+      </div>
+    </Container>
+  </section>
+
+  <!-- Pricing snapshot -->
+  <section class="border-y border-line bg-surface/20 py-20">
+    <Container width="wide">
+      <SectionHeading
+        eyebrow="价格"
+        title="免费起步，增长线性"
+        description="同一网关两种付法：按 token 计量，或包月固定配额。企业合同再加容量与支持。"
+      />
+      <div class="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {plans.map((plan, index) => (
+          <div class={`card depth flex flex-col p-6 ${index === 1 ? 'ring-1 ring-brand/30' : ''}`}>
+            <div class="flex items-center justify-between">
+              <h3 class="text-[0.95rem] font-semibold text-fg">{plan.name}</h3>
+              {index === 1 && <Badge tone="brand">最灵活</Badge>}
+            </div>
+            <p class="mt-4 flex items-baseline gap-1">
+              <span class="money text-[1.9rem] font-medium leading-none text-fg">{plan.price}</span>
+              {plan.suffix && <span class="text-[0.8rem] text-faint">{plan.suffix}</span>}
+            </p>
+            <p class="mt-1 text-[0.75rem] text-faint">{plan.note}</p>
+            <ul class="mt-5 flex flex-1 flex-col gap-2.5 border-t border-line pt-5">
+              {plan.points.map((point) => (
+                <li class="flex gap-2 text-[0.84rem] text-muted">
+                  <span class="mt-1.5 size-1 shrink-0 rounded-full bg-brand/70" aria-hidden="true"></span>
+                  {point}
+                </li>
+              ))}
+            </ul>
+            <a
+              href={plan.cta.href}
+              class={`btn mt-6 w-full ${index === 1 ? 'btn-primary' : 'btn-secondary'}`}
+            >
+              {plan.cta.label}
+            </a>
+          </div>
+        ))}
+      </div>
+      <p class="mt-6 text-[0.78rem] text-faint">
+        美元计价。订阅档位与当前配额见控制台。
+      </p>
+    </Container>
+  </section>
+
+  <!-- Reliability -->
+  <section class="py-20">
+    <Container width="wide">
+      <div class="grid gap-10 lg:grid-cols-2 lg:items-center">
+        <div>
+          <SectionHeading
+            eyebrow="可靠性"
+            title="带健康检查的路由，公开可见的状态"
+            description="目录持续被检测，状态页是唯一的事实来源。某厂商抖动时，你能看见，也能绕开。"
+          />
+          <div class="mt-8 grid gap-3 sm:grid-cols-2">
+            {[
+              { label: '目录健康检查', value: catalogMeta.sourceHealthCheckedAt ? '持续进行' : '随同步' },
+              { label: '厂商家族', value: String(vendorFamilies.length) },
+              { label: '合同级 SLA', value: '企业版' },
+            ].map((stat) => (
+              <div class="card-soft depth p-4">
+                <p class="text-[0.7rem] uppercase tracking-[0.14em] text-faint">{stat.label}</p>
+                <p class="mt-1 text-[1.05rem] font-medium text-fg">{stat.value}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div class="card depth overflow-hidden">
+          <div class="flex items-center justify-between border-b border-line px-5 py-3">
+            <p class="text-[0.78rem] font-medium text-fg">平台状态</p>
+            <a href="/status" class="text-[0.75rem] text-brand-text hover:underline">完整状态页</a>
+          </div>
+          <ul class="divide-y divide-line">
+            {[
+              { name: 'API 网关', detail: '所有区域' },
+              { name: '模型目录', detail: `已收录 ${catalogMeta.count} 个模型` },
+              { name: '控制台与密钥管理', detail: 'APInexGate' },
+            ].map((row) => (
+              <li class="flex items-center justify-between px-5 py-4">
+                <div>
+                  <p class="text-[0.88rem] text-fg">{row.name}</p>
+                  <p class="text-[0.72rem] text-faint">{row.detail}</p>
+                </div>
+                <Badge tone="brand" dot>运行正常</Badge>
+              </li>
+            ))}
+          </ul>
+          <p class="border-t border-line px-5 py-3 text-[0.72rem] leading-relaxed text-faint">
+            上方健康值为最近的目录快照，不是实时探测。状态页链接了实时检查。
+          </p>
+        </div>
+      </div>
+    </Container>
+  </section>
+
+  <!-- Enterprise band -->
+  <section class="pb-20">
+    <Container width="wide">
+      <div class="relative overflow-hidden rounded-card border border-brand/25 bg-surface p-8 sm:p-10">
+        <div
+          class="pointer-events-none absolute -right-24 -top-24 size-[380px] rounded-full opacity-30 blur-3xl"
+          style="background: radial-gradient(closest-side, rgba(31,220,138,0.4), transparent 70%)"
+          aria-hidden="true"
+        >
+        </div>
+        <div class="relative grid gap-8 lg:grid-cols-[1.3fr_1fr] lg:items-center">
+          <div>
+            <p class="eyebrow">企业版</p>
+            <h2 class="mt-3 text-balance text-[1.75rem] font-semibold leading-tight tracking-[-0.03em] text-fg sm:text-[2.1rem]">
+              独享容量，私有部署，采购省心
+            </h2>
+            <p class="mt-4 max-w-xl text-[0.95rem] leading-relaxed text-muted">
+              在你自己的环境运行同一网关，或预留容量，或按合同购买托管 API（含数据处理协议与安全评审）。
+              企业条款逐单书面约定——做不到的承诺，我们不写。
+            </p>
+            <div class="mt-7 flex flex-wrap gap-3">
+              <a href="/enterprise" class="btn btn-primary">企业版总览</a>
+              <a href="/zh/contact" class="btn btn-secondary">联系销售</a>
+            </div>
+          </div>
+          <ul class="grid gap-2.5 text-[0.88rem] text-muted">
+            {[
+              '自托管部署（APInexGate，MIT 协议）',
+              '独享吞吐与模型路由',
+              '数据处理协议、子处理者清单与安全问卷',
+              '可开票与采购文件',
+            ].map((item) => (
+              <li class="flex gap-2.5">
+                <svg viewBox="0 0 24 24" class="mt-0.5 size-4 shrink-0 text-brand-text" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="m5 12 4 4L19 6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </Container>
+  </section>
+
+  <!-- Open source -->
+  <section class="border-y border-line bg-surface/20 py-20">
+    <Container width="wide">
+      <SectionHeading
+        eyebrow="开源"
+        title="网关开源，托管才是产品。"
+        description="APInexGate 是这项服务背后的 MIT 协议开源网关，构建于 new-api 之上——AGPL-3.0 协议，One API 的分支。两者都公开，署名清晰可见。"
+      />
+      <div class="mt-10 grid gap-4 md:grid-cols-2">
+        <a href={site.repos.gate} target="_blank" rel="noreferrer noopener" class="card depth group p-6 transition-colors hover:bg-raised">
+          <div class="flex items-center justify-between">
+            <h3 class="font-mono text-[0.95rem] text-fg group-hover:text-brand-text">Apinex-AI/APInexGate</h3>
+            <Badge tone="brand">MIT</Badge>
+          </div>
+          <p class="mt-3 text-[0.88rem] leading-relaxed text-muted">
+            基于 Fastify 与 SQLite 的网关，支持 OpenAI、Anthropic、Responses 与 Decision 端点，
+            含订阅管理与运营控制台。
+          </p>
+          <p class="mt-4 text-[0.78rem] text-faint">github.com/Apinex-AI/APInexGate →</p>
+        </a>
+        <a href={site.repos.newApi} target="_blank" rel="noreferrer noopener" class="card depth group p-6 transition-colors hover:bg-raised">
+          <div class="flex items-center justify-between">
+            <h3 class="font-mono text-[0.95rem] text-fg group-hover:text-brand-text">QuantumNous/new-api</h3>
+            <Badge tone="amber">AGPL-3.0</Badge>
+          </div>
+          <p class="mt-3 text-[0.88rem] leading-relaxed text-muted">
+            APInexGate 所基于的多协议网关，本身是 MIT 协议 One API 项目的分支。
+          </p>
+          <p class="mt-4 text-[0.78rem] text-faint">github.com/QuantumNous/new-api →</p>
+        </a>
+      </div>
+    </Container>
+  </section>
+
+  <!-- FAQ -->
+  <section class="py-20">
+    <Container width="narrow">
+      <SectionHeading eyebrow="问答" title="拿密钥之前最常被问到的" align="center" />
+      <div class="mt-9 divide-y divide-line border-y border-line">
+        {faqs.map((faq) => (
+          <details class="group py-4">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-[0.95rem] font-medium text-fg">
+              {faq.q}
+              <svg viewBox="0 0 24 24" class="size-4 shrink-0 text-faint transition-transform group-open:rotate-45" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+              </svg>
+            </summary>
+            <p class="mt-3 pr-8 text-[0.9rem] leading-relaxed text-muted">{faq.a}</p>
+          </details>
+        ))}
+      </div>
+      <p class="mt-6 text-center text-[0.82rem] text-faint">
+        更多细节见 <a href="/docs" class="text-brand-text hover:underline">文档</a>，或直接
+        <a href="/zh/contact" class="text-brand-text hover:underline">联系我们</a>。
+      </p>
+    </Container>
+  </section>
+
+  <!-- Final CTA -->
+  <section class="pb-8">
+    <Container width="wide">
+      <div class="relative overflow-hidden rounded-card border border-line bg-surface p-10 text-center sm:p-14">
+        <div class="pointer-events-none absolute inset-0 grid-lines opacity-40" aria-hidden="true"></div>
+        <div class="relative">
+          <h2 class="text-balance text-[1.8rem] font-semibold leading-tight tracking-[-0.03em] text-fg sm:text-[2.3rem]">
+            一把密钥，所有模型，两分钟上手。
+          </h2>
+          <p class="mx-auto mt-4 max-w-xl text-[0.95rem] text-muted">
+            创建账户、生成密钥，向免费模型发送第一个请求。
+            无需绑卡，无需销售电话。
+          </p>
+          <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+            <a href={appLinks.register} class="btn btn-primary btn-lg">创建免费账户</a>
+            <a href="/docs/quickstart" class="btn btn-secondary btn-lg">跟着快速上手走</a>
+          </div>
+        </div>
+      </div>
+    </Container>
+  </section>
+</BaseLayout>

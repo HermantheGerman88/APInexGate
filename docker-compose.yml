@@ -1,0 +1,22 @@
+# VPS baseline: the static site only. `docker compose up -d --build` is the
+# standard deploy (see VPS-DEPLOY.md, details in DEPLOYMENT.md).
+#
+# Build args default to the Dockerfile values; override per deploy, e.g.:
+#   PUBLIC_SITE_URL=https://example.com docker compose up -d --build
+# Args are baked into the image (they end up in HTML) — never Secrets here.
+#
+# With monitoring:
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.monitoring.yml up -d --build
+services:
+  site:
+    build:
+      context: .
+      args:
+        PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-https://apinex.bond}
+        PUBLIC_APP_URL: ${PUBLIC_APP_URL:-https://apinex.bond}
+        PUBLIC_API_BASE_URL: ${PUBLIC_API_BASE_URL:-https://api.apinex.bond/v1}
+        PUBLIC_STATUS_URL: ${PUBLIC_STATUS_URL:-}
+        PUBLIC_CONTACT_ENDPOINT: ${PUBLIC_CONTACT_ENDPOINT:-}
+    ports:
+      - '${PORT:-8080}:8080'
+    restart: unless-stopped

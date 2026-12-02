@@ -1,0 +1,274 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import Container from '@/components/Container.astro'
+import Badge from '@/components/Badge.astro'
+import CodeTabs from '@/components/CodeTabs.astro'
+import ModelCalculator from '@/components/ModelCalculator'
+import type { Model } from '@/data/catalog'
+import {
+  models,
+  effectiveInput,
+  effectiveOutput,
+  formatContext,
+  formatPrice,
+  similarModels,
+} from '@/data/catalog'
+import { site, appLinks } from '@/data/site'
+import { zh } from '@/i18n/zh'
+
+export async function getStaticPaths() {
+  return models.map((model) => ({ params: { slug: model.slug }, props: { model } }))
+}
+
+interface Props {
+  model: Model
+}
+
+const { model } = Astro.props
+const base = site.apiBaseUrl
+const input = effectiveInput(model)
+const output = effectiveOutput(model)
+const related = similarModels(model)
+const isFree = model.group === 'free'
+
+const statusTone: 'brand' | 'amber' | 'danger' | 'neutral' =
+  model.status === 'active' ? 'brand' : model.status === 'degraded' ? 'amber' : model.status === 'offline' ? 'danger' : 'neutral'
+const statusLabel = model.status === 'active' ? zh.explorer.statusLive : model.status === 'degraded' ? zh.explorer.statusDegraded : model.status === 'offline' ? zh.explorer.statusOffline : zh.explorer.statusUnchecked
+
+const tabs = [
+  {
+    label: 'cURL',
+    lang: 'bash',
+    code: `curl ${base}/chat/completions \\\\\n  -H "Authorization: Bearer $APINEX_API_KEY" \\\\\n  -H "Content-Type: application/json" \\\\\n  -d '{\n    "model": "${model.id}",\n    "messages": [{ "role": "user", "content": "你好" }]\n  }'`,
+  },
+  {
+    label: 'TypeScript',
+    lang: 'ts',
+    code: `import OpenAI from 'openai'\n\nconst client = new OpenAI({\n  apiKey: process.env.APINEX_API_KEY,\n  baseURL: '${base}',\n})\n\nconst completion = await client.chat.completions.create({\n  model: '${model.id}',\n  messages: [{ role: 'user', content: '你好' }],\n})\n\nconsole.log(completion.choices[0].message.content)`,
+  },
+  {
+    label: 'Python',
+    lang: 'python',
+    code: `import os\nfrom openai import OpenAI\n\nclient = OpenAI(\n    api_key=os.environ["APINEX_API_KEY"],\n    base_url="${base}",\n)\n\ncompletion = client.chat.completions.create(\n    model="${model.id}",\n    messages=[{"role": "user", "content": "你好"}],\n)\n\nprint(completion.choices[0].message.content)`,
+  },
+]
+
+const breadcrumb = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: '首页', item: `${site.url}/zh/` },
+    { '@type': 'ListItem', position: 2, name: '模型', item: `${site.url}/zh/models` },
+    { '@type': 'ListItem', position: 3, name: model.name, item: `${site.url}/zh/models/${model.slug}` },
+  ],
+}
+
+const application = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: model.name,
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'Web',
+  description: `${model.name} (${model.id})，经 APInex 网关调用。厂商：${model.provider}。`,
+  offers: {
+    '@type': 'Offer',
+    price: String(input ?? 0),
+    priceCurrency: 'USD',
+    description: `每百万输入 token；每百万输出 token ${output ?? 'n/a'} 美元。`,
+    url: `${site.url}/zh/models/${model.slug}`,
+  },
+}
+---
+<BaseLayout
+  title={`${model.name} — 价格、上下文与 API`}
+  description={`经兼容 OpenAI 的 APInex 接口使用 ${model.name}（${model.id}）。${isFree ? '按 token 免费' : `每百万输入 token $${input ?? 0}`}，${formatContext(model)} 上下文，支持 ${model.capabilities.join(', ') || '文本'}。`}
+  path={`/zh/models/${model.slug}`}
+  locale="zh"
+  alternates={[
+    { locale: 'en', href: `${site.url}/models/${model.slug}` },
+    { locale: 'de', href: `${site.url}/de/models/${model.slug}` },
+    { locale: 'zh', href: `${site.url}/zh/models/${model.slug}` },
+  ]}
+  jsonLd={[breadcrumb, application]}
+>
+  <section class="border-b border-line">
+    <Container width="wide" class="py-8">
+      <nav aria-label="面包屑" class="text-[0.78rem] text-faint">
+        <ol class="flex flex-wrap items-center gap-1.5">
+          <li><a href="/zh" class="hover:text-muted">首页</a></li>
+          <li aria-hidden="true">/</li>
+          <li><a href="/zh/models" class="hover:text-muted">模型</a></li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page" class="text-muted">{model.name}</li>
+        </ol>
+      </nav>
+
+      <div class="mt-6 flex flex-wrap items-start justify-between gap-6">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <Badge tone={statusTone} dot>{statusLabel}</Badge>
+            <Badge tone={isFree ? 'brand' : 'neutral'}>{isFree ? '免费分组' : '计量付费'}</Badge>
+            <Badge tone="neutral">{model.provider}</Badge>
+          </div>
+          <h1 class="mt-4 text-balance text-[2rem] font-semibold leading-[1.1] tracking-[-0.035em] text-fg sm:text-[2.5rem]">
+            {model.name}
+          </h1>
+          <div class="mt-3 flex flex-wrap items-center gap-2">
+            <code class="rounded-md border border-line-strong bg-surface-2 px-2 py-1 font-mono text-[0.8rem] text-muted">{model.id}</code>
+            <button
+              type="button"
+              data-copy-model={model.id}
+              class="rounded-md border border-line-strong px-2 py-1 font-mono text-[0.68rem] uppercase tracking-wider text-faint transition-colors hover:text-fg"
+            >
+              复制 ID
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <a href={appLinks.playground(model.id)} class="btn btn-primary">在 Playground 中打开</a>
+          <a href={`/zh/compare?m=${model.slug}`} class="btn btn-secondary">对比</a>
+        </div>
+      </div>
+
+      <dl class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div class="card-soft depth p-4">
+          <dt class="text-[0.68rem] uppercase tracking-[0.14em] text-faint">输入 / 每百万</dt>
+          <dd class="money mt-1 text-xl text-fg">{input === 0 ? <span class="text-brand-text">免费</span> : formatPrice(input)}</dd>
+        </div>
+        <div class="card-soft depth p-4">
+          <dt class="text-[0.68rem] uppercase tracking-[0.14em] text-faint">输出 / 每百万</dt>
+          <dd class="money mt-1 text-xl text-fg">{output === 0 ? <span class="text-brand-text">免费</span> : formatPrice(output)}</dd>
+        </div>
+        <div class="card-soft depth p-4">
+          <dt class="text-[0.68rem] uppercase tracking-[0.14em] text-faint">上下文</dt>
+          <dd class="mt-1 text-xl text-fg">{formatContext(model)}</dd>
+        </div>
+        <div class="card-soft depth p-4">
+          <dt class="text-[0.68rem] uppercase tracking-[0.14em] text-faint">能力</dt>
+          <dd class="mt-1 text-[0.9rem] text-fg">{model.capabilities.length ? model.capabilities.join(', ') : '文本'}</dd>
+        </div>
+      </dl>
+
+      {model.discountInputPer1M !== null && model.discountInputPer1M !== model.inputPer1M && (
+        <p class="mt-3 text-[0.78rem] text-brand-text">
+          上方为当前优惠价。原价：输入 {formatPrice(model.inputPer1M)} / 输出 {formatPrice(model.outputPer1M)}（每百万）。
+        </p>
+      )}
+    </Container>
+  </section>
+
+  <Container width="wide" class="py-10">
+    <div class="grid gap-10 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+      <div class="min-w-0">
+        <section aria-labelledby="request">
+          <h2 id="request" class="text-[1.1rem] font-semibold tracking-[-0.02em] text-fg">发送第一个请求</h2>
+          <p class="mt-1.5 text-[0.88rem] text-muted">
+            任何兼容 OpenAI 的客户端都可以用，把模型 ID 换成 <code class="font-mono text-[0.82rem]">{model.id}</code> 即可。
+          </p>
+          <div class="mt-4">
+            <CodeTabs tabs={tabs} title={`${model.name} 示例`} />
+          </div>
+        </section>
+
+        <section class="mt-10" aria-labelledby="cost">
+          <h2 id="cost" class="text-[1.1rem] font-semibold tracking-[-0.02em] text-fg">估算月账单</h2>
+          <p class="mt-1.5 text-[0.88rem] text-muted">
+            拖动滑块，看看输入输出 token 在这个价格下如何累加。
+          </p>
+          <div class="card depth mt-4 p-5">
+            <ModelCalculator
+              client:load
+              name={model.name}
+              inputPer1M={input}
+              outputPer1M={output}
+              contextTokens={model.contextTokens}
+              locale="zh"
+            />
+          </div>
+        </section>
+
+        <section class="mt-10" aria-labelledby="details">
+          <h2 id="details" class="text-[1.1rem] font-semibold tracking-[-0.02em] text-fg">模型详情</h2>
+          <div class="mt-4 overflow-hidden rounded-card border border-line">
+            <dl class="divide-y divide-line text-[0.88rem]">
+              {[
+                { label: '模型 ID', value: model.id, mono: true },
+                { label: '厂商', value: model.provider },
+                { label: '分组', value: isFree ? '免费（无 token 费用）' : '计量付费' },
+                { label: '上下文窗口', value: formatContext(model) },
+                { label: '能力', value: model.capabilities.length ? model.capabilities.join(', ') : '文本补全' },
+                { label: '免费配额权重', value: model.weight ? `×${model.weight}` : '—' },
+                { label: '健康状态（最近快照）', value: statusLabel },
+                { label: '快照', value: model.tags.length ? model.tags.join(', ') : '—' },
+              ].map((row) => (
+                <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                  <dt class="text-muted">{row.label}</dt>
+                  <dd class={`text-fg ${row.mono ? 'font-mono text-[0.8rem]' : ''}`}>{row.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+      </div>
+
+      <aside class="flex flex-col gap-4">
+        <div class="card depth p-5">
+          <p class="text-[0.7rem] uppercase tracking-[0.14em] text-faint">获取密钥</p>
+          <p class="mt-2 text-[0.9rem] leading-relaxed text-muted">
+            创建账户、生成密钥，就可以发送这个请求。免费分组模型无需绑卡。
+          </p>
+          <a href={appLinks.register} class="btn btn-primary mt-4 w-full">免费开始</a>
+          <a href="/docs/authentication" class="mt-2 block text-center text-[0.8rem] text-brand-text hover:underline">鉴权原理</a>
+        </div>
+
+        <div class="card-soft depth p-5">
+          <p class="text-[0.7rem] uppercase tracking-[0.14em] text-faint">同赛道其他模型</p>
+          <ul class="mt-3 flex flex-col gap-2.5">
+            {related.map((other) => (
+              <li>
+                <a href={`/zh/models/${other.slug}`} class="flex items-center justify-between gap-3 text-[0.85rem] text-muted hover:text-fg">
+                  <span class="truncate">{other.name}</span>
+                  <span class="money shrink-0 text-[0.75rem] text-faint">
+                    {effectiveInput(other) === 0 ? '免费' : formatPrice(effectiveInput(other))}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <a href="/zh/models" class="mt-4 block text-[0.78rem] text-brand-text hover:underline">全部 {models.length} 个模型 →</a>
+        </div>
+
+        <div class="card-soft depth p-5">
+          <p class="text-[0.7rem] uppercase tracking-[0.14em] text-faint">兼容性</p>
+          <ul class="mt-3 flex flex-col gap-2 text-[0.82rem] text-muted">
+            <li>OpenAI Chat Completions</li>
+            <li>OpenAI Responses</li>
+            <li>Anthropic Messages</li>
+            <li>SSE 流式</li>
+          </ul>
+          <a href="/docs/migration" class="mt-4 block text-[0.78rem] text-brand-text hover:underline">迁移指南 →</a>
+        </div>
+      </aside>
+    </div>
+  </Container>
+</BaseLayout>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy-model]')) {
+    button.addEventListener('click', async () => {
+      const value = button.dataset.copyModel
+      if (!value) return
+      try {
+        await navigator.clipboard.writeText(value)
+        const original = button.textContent
+        button.textContent = '已复制'
+        setTimeout(() => {
+          button.textContent = original
+        }, 1500)
+      } catch {
+        button.textContent = '复制失败'
+      }
+    })
+  }
+</script>

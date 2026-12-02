@@ -1,0 +1,218 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import Container from '@/components/Container.astro'
+import { site, appLinks } from '@/data/site'
+const endpoint = site.contactEndpoint
+const base = site.url
+---
+<BaseLayout
+  title="Kontakt — Vertrieb, Support und Sicherheit"
+  description="Kontaktiere APInex für Enterprise-Deployments, Volumenpreise, Security-Reviews oder ein technisches Problem mit dem Gateway."
+  path="/de/contact"
+  locale="de"
+  alternates={[
+    { locale: 'en', href: `${base}/contact` },
+    { locale: 'de', href: `${base}/de/contact` },
+    { locale: 'zh', href: `${base}/zh/contact` },
+  ]}
+>
+  <section class="border-b border-line">
+    <Container width="wide" class="py-12 sm:py-14">
+      <p class="eyebrow">Kontakt</p>
+      <h1 class="mt-3 max-w-2xl text-balance text-[2.1rem] font-semibold leading-[1.08] tracking-[-0.035em] text-fg sm:text-[2.6rem]">
+        Erzähl uns, was du baust
+      </h1>
+      <p class="mt-4 max-w-xl text-[0.96rem] leading-relaxed text-muted">
+        Enterprise-Deployment, Volumenpreise, ein Sicherheitsfragebogen oder ein Bug im Gateway —
+        ein Formular, und die richtige Person antwortet.
+      </p>
+    </Container>
+  </section>
+
+  <Container width="wide" class="py-10">
+    <div class="grid gap-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)]">
+      <div>
+        <form
+          id="contact-form"
+          class="card depth p-6 sm:p-7"
+          method="post"
+          action={endpoint || undefined}
+          data-endpoint={endpoint || ''}
+          novalidate
+        >
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="name" class="mb-1.5 block text-[0.78rem] text-muted">Name</label>
+              <input id="name" name="name" required autocomplete="name" class="input" aria-describedby="name-error" />
+              <p id="name-error" class="mt-1 hidden text-[0.74rem] text-danger">Bitte gib deinen Namen an.</p>
+            </div>
+            <div>
+              <label for="email" class="mb-1.5 block text-[0.78rem] text-muted">Geschäftliche E-Mail</label>
+              <input id="email" name="email" type="email" required autocomplete="email" class="input" aria-describedby="email-error" />
+              <p id="email-error" class="mt-1 hidden text-[0.74rem] text-danger">Bitte gib eine gültige E-Mail-Adresse an.</p>
+            </div>
+            <div>
+              <label for="company" class="mb-1.5 block text-[0.78rem] text-muted">Firma</label>
+              <input id="company" name="company" autocomplete="organization" class="input" />
+            </div>
+            <div>
+              <label for="topic" class="mb-1.5 block text-[0.78rem] text-muted">Thema</label>
+              <select id="topic" name="topic" class="input">
+                <option value="enterprise">Enterprise-Deployment</option>
+                <option value="pricing">Volumenpreise</option>
+                <option value="security">Security-Review</option>
+                <option value="support">Technischer Support</option>
+                <option value="other">Sonstiges</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <label for="message" class="mb-1.5 block text-[0.78rem] text-muted">Nachricht</label>
+            <textarea id="message" name="message" rows="6" required class="input resize-y" aria-describedby="message-error"></textarea>
+            <p id="message-error" class="mt-1 hidden text-[0.74rem] text-danger">Bitte füge ein paar Sätze hinzu.</p>
+          </div>
+
+          <!-- Honeypot and time trap: humans never fill these. -->
+          <div class="absolute -left-[9999px] top-auto h-px w-px overflow-hidden" aria-hidden="true">
+            <label for="website">Website</label>
+            <input id="website" name="website" tabindex="-1" autocomplete="off" />
+          </div>
+          <input type="hidden" name="startedAt" value="" data-started-at />
+
+          <p class="mt-4 text-[0.74rem] leading-relaxed text-faint">
+            Wir nutzen deine Nachricht, um dir zu antworten. Details stehen in der
+            <a href="/legal/privacy" class="underline hover:text-muted">Datenschutzerklärung</a>. Bitte keine API-Keys
+            oder Kundendaten in dieses Formular schreiben.
+          </p>
+
+          <div class="mt-5 flex flex-wrap items-center gap-3">
+            <button type="submit" class="btn btn-primary" data-submit>Nachricht senden</button>
+            <p id="form-status" role="status" aria-live="polite" class="text-[0.82rem] text-muted"></p>
+          </div>
+        </form>
+      </div>
+
+      <aside class="flex flex-col gap-4">
+        <div class="card-soft depth p-5">
+          <h2 class="text-[0.9rem] font-semibold text-fg">Schon Kunde?</h2>
+          <p class="mt-1.5 text-[0.84rem] leading-relaxed text-muted">
+            Key-Verwaltung, Nutzung und Abos findest du im Dashboard. Das ist der schnellste Weg
+            für kontobezogene Fragen.
+          </p>
+          <a href={appLinks.login} class="btn btn-secondary btn-sm mt-3 w-full">Dashboard öffnen</a>
+        </div>
+
+        <div class="card-soft depth p-5">
+          <h2 class="text-[0.9rem] font-semibold text-fg">Bug im Gateway gefunden?</h2>
+          <p class="mt-1.5 text-[0.84rem] leading-relaxed text-muted">
+            APInexGate ist öffentlich. Ein reproduzierbares Issue im Repository kommt am schnellsten
+            an die richtige Stelle, ganz ohne Formular.
+          </p>
+          <a href={site.repos.gate} target="_blank" rel="noreferrer noopener" class="btn btn-secondary btn-sm mt-3 w-full">
+            GitHub öffnen
+          </a>
+        </div>
+
+        <div class="card-soft depth p-5">
+          <h2 class="text-[0.9rem] font-semibold text-fg">Security-Meldungen</h2>
+          <p class="mt-1.5 text-[0.84rem] leading-relaxed text-muted">
+            Nutze dieses Formular mit dem Thema „Security-Review“ und füge Reproduktionsschritte bei. Bitte
+            teste nicht gegen die Konten anderer Kunden.
+          </p>
+          <a href="/security" class="mt-3 inline-block text-[0.8rem] text-brand-text hover:underline">Security-Übersicht →</a>
+        </div>
+
+        <p class="text-[0.74rem] leading-relaxed text-faint">
+          Reaktionszeiten sind für Self-Serve-Konten Best-Effort und für Enterprise-Kunden vertraglich geregelt.
+        </p>
+      </aside>
+    </div>
+  </Container>
+</BaseLayout>
+
+<script>
+  const form = document.getElementById('contact-form') as HTMLFormElement | null
+  if (form) {
+    const started = form.querySelector<HTMLInputElement>('[data-started-at]')
+    if (started) started.value = String(Date.now())
+
+    const status = form.querySelector<HTMLElement>('#form-status')
+    const submit = form.querySelector<HTMLButtonElement>('[data-submit]')
+
+    const setStatus = (message: string, tone: 'muted' | 'error' | 'ok' = 'muted') => {
+      if (!status) return
+      status.textContent = message
+      status.className =
+        tone === 'error'
+          ? 'text-[0.82rem] text-danger'
+          : tone === 'ok'
+            ? 'text-[0.82rem] text-brand-text'
+            : 'text-[0.82rem] text-muted'
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault()
+
+      const data = new FormData(form)
+      const name = String(data.get('name') || '').trim()
+      const email = String(data.get('email') || '').trim()
+      const message = String(data.get('message') || '').trim()
+      const honeypot = String(data.get('website') || '').trim()
+      const startedAt = Number(data.get('startedAt') || 0)
+
+      const showError = (id: string, show: boolean) => {
+        const field = form.querySelector<HTMLElement>(`#${id}`)
+        const error = form.querySelector<HTMLElement>(`#${id}-error`)
+        if (field) field.setAttribute('aria-invalid', show ? 'true' : 'false')
+        if (error) error.classList.toggle('hidden', !show)
+      }
+
+      showError('name', name.length < 2)
+      showError('email', !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+      showError('message', message.length < 20)
+
+      if (name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || message.length < 20) {
+        setStatus('Bitte korrigiere die markierten Felder.', 'error')
+        return
+      }
+
+      // Bot signals: filled honeypot or an instant submit.
+      if (honeypot || (startedAt && Date.now() - startedAt < 2500)) {
+        setStatus('Nachricht erhalten.', 'ok')
+        form.reset()
+        return
+      }
+
+      const endpoint = form.dataset.endpoint
+      if (!endpoint) {
+        setStatus('Für dieses Deployment ist kein Formular-Endpunkt konfiguriert. Lege PUBLIC_CONTACT_ENDPOINT fest oder nutze das Dashboard.', 'error')
+        return
+      }
+
+      if (submit) submit.disabled = true
+      setStatus('Wird gesendet…')
+
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            name,
+            email,
+            company: String(data.get('company') || ''),
+            topic: String(data.get('topic') || 'other'),
+            message,
+          }),
+        })
+        if (!response.ok) throw new Error(`HTTP ${response.status}`)
+        setStatus('Danke — wir antworten per E-Mail.', 'ok')
+        form.reset()
+      } catch {
+        setStatus('Senden fehlgeschlagen. Bitte versuche es erneut oder erreiche uns über das Dashboard.', 'error')
+      } finally {
+        if (submit) submit.disabled = false
+      }
+    })
+  }
+</script>

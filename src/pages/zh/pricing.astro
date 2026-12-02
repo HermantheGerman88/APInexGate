@@ -1,0 +1,243 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import Container from '@/components/Container.astro'
+import Badge from '@/components/Badge.astro'
+import SectionHeading from '@/components/SectionHeading.astro'
+import { models, catalogMeta, cheapestPaid, effectiveInput, effectiveOutput, formatPrice } from '@/data/catalog'
+import { site, appLinks } from '@/data/site'
+
+const paid = [...models]
+  .filter((model) => model.group === 'paid')
+  .sort((a, b) => a.provider.localeCompare(b.provider) || (effectiveInput(a) ?? 0) - (effectiveInput(b) ?? 0))
+
+const cheapest = cheapestPaid[0]
+const tiers = [
+  { name: '免费版', price: '$0', note: '无需绑卡', body: '免费分组模型、控制台密钥与用量视图，足够用真正的前沿模型构建和测试。', cta: { label: '创建账户', href: appLinks.register } },
+  { name: '按量付费', price: cheapest ? formatPrice(effectiveInput(cheapest)) : '$0.04', suffix: '起 / 每百万', note: '按 token 计量', body: '目录中的每个模型都可按量使用，输入输出分别计价，无月度最低消费。', cta: { label: '查看模型', href: '/zh/models' }, featured: true },
+  { name: '订阅', price: '$5', suffix: '至 $100 / 月', note: '固定配额', body: '每月固定配额替代逐笔账单，并包含订阅专属模型。', cta: { label: '查看方案', href: `${site.appUrl}/subscriptions` } },
+  { name: '企业版', price: '定制', note: '合同制', body: '独享容量、私有部署、数据处理协议与安全评审，可开票。', cta: { label: '联系销售', href: '/zh/contact' } },
+]
+
+const faqs = [
+  {
+    q: '请求如何计费？',
+    a: '输入 token 与输出 token 按每百万分别计价。一次 10,000 输入 + 1,000 输出的请求，按 $0.30 输入 / $0.30 输出计算为 $0.0033。最新价格见各模型页与目录。',
+  },
+  {
+    q: '免费模型真的免费吗？',
+    a: `按 token 计，真的免费。免费分组（ID 以 free/ 开头）的 ${catalogMeta.freeCount} 个模型价格为零。免费请求附带配额权重，因此吞吐与每日限额依然适用。`,
+  },
+  {
+    q: '起步需要绑卡吗？',
+    a: '不需要。一个账户加一把生成的密钥就能用免费分组；想用计量模型或订阅时再充值。',
+  },
+  {
+    q: '订阅配额用完会怎样？',
+    a: '控制台会显示配额与重置日期。之后的请求按方案设置回退到按量余额或直接停止。',
+  },
+  {
+    q: '失败的请求收费吗？',
+    a: '只按上游厂商上报的 token 收费。网关侧拒绝（鉴权失败、未知模型、非法请求体）不产生 token 费用。',
+  },
+  {
+    q: '可以开票和签数据处理协议吗？',
+    a: '企业合同支持开票，并附带数据处理协议、子处理者清单与安全问卷。请通过联系表单索取采购包。',
+  },
+]
+
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((faq) => ({
+    '@type': 'Question',
+    name: faq.q,
+    acceptedAnswer: { '@type': 'Answer', text: faq.a },
+  })),
+}
+
+const offersJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'OfferCatalog',
+  name: 'APInex 价格',
+  url: `${site.url}/zh/pricing`,
+  itemListElement: tiers.map((tier) => ({
+    '@type': 'Offer',
+    name: tier.name,
+    priceCurrency: 'USD',
+    description: tier.body,
+  })),
+}
+
+const base = site.url
+---
+<BaseLayout
+  title="价格 — 免费档、按量计费与订阅"
+  description="免费模型、每百万 token $0.04 起的按量付费、$5 到 $100 的月度订阅，以及带独享容量的企业合同。"
+  path="/zh/pricing"
+  locale="zh"
+  alternates={[
+    { locale: 'en', href: `${base}/pricing` },
+    { locale: 'de', href: `${base}/de/pricing` },
+    { locale: 'zh', href: `${base}/zh/pricing` },
+  ]}
+  jsonLd={[faqJsonLd, offersJsonLd]}
+>
+  <section class="relative overflow-hidden border-b border-line">
+    <div class="pointer-events-none absolute inset-0 grid-lines opacity-50" aria-hidden="true"></div>
+    <Container width="wide" class="relative py-14 sm:py-16">
+      <p class="eyebrow">价格</p>
+      <h1 class="mt-3 max-w-3xl text-balance text-[2.1rem] font-semibold leading-[1.08] tracking-[-0.035em] text-fg sm:text-[2.8rem]">
+        免费试用，按量上线，订阅可预期。
+      </h1>
+      <p class="mt-4 max-w-2xl text-pretty text-[0.98rem] leading-relaxed text-muted">
+        一个账户覆盖整个目录：免费分组模型零费用，计量模型按 token 计费，
+        订阅则用月度配额代替逐笔账单。
+      </p>
+      <div class="mt-6 flex flex-wrap gap-2">
+        <Badge tone="brand" dot>{catalogMeta.freeCount} 个免费模型</Badge>
+        <Badge tone="neutral">起步无需绑卡</Badge>
+        <Badge tone="info">美元计价</Badge>
+      </div>
+      <div class="mt-5">
+        <a href="/zh/credit" class="btn btn-primary">充值余额</a>
+      </div>
+    </Container>
+  </section>
+
+  <Container width="wide" class="py-12">
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {tiers.map((tier) => (
+        <div class={`card depth flex flex-col p-6 ${tier.featured ? 'ring-1 ring-brand/30' : ''}`}>
+          <div class="flex items-center justify-between">
+            <h2 class="text-[0.95rem] font-semibold text-fg">{tier.name}</h2>
+            {tier.featured && <Badge tone="brand">按需付费</Badge>}
+          </div>
+          <p class="mt-4 flex flex-wrap items-baseline gap-1">
+            <span class="money text-[1.9rem] font-medium leading-none text-fg">{tier.price}</span>
+            {tier.suffix && <span class="text-[0.76rem] text-faint">{tier.suffix}</span>}
+          </p>
+          <p class="mt-1 text-[0.72rem] uppercase tracking-[0.12em] text-faint">{tier.note}</p>
+          <p class="mt-4 flex-1 text-[0.86rem] leading-relaxed text-muted">{tier.body}</p>
+          <a href={tier.cta.href} class={`btn mt-5 w-full ${tier.featured ? 'btn-primary' : 'btn-secondary'}`}>{tier.cta.label}</a>
+        </div>
+      ))}
+    </div>
+
+    <!-- Metered table -->
+    <section class="mt-14" aria-labelledby="metered">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 id="metered" class="text-[1.15rem] font-semibold tracking-[-0.02em] text-fg">计量模型</h2>
+          <p class="mt-1 text-[0.86rem] text-muted">美元 / 每百万 token。目录给出折扣的地方会标出。</p>
+        </div>
+        <a href="/zh/models" class="text-[0.82rem] text-brand-text hover:underline">完整目录 →</a>
+      </div>
+
+      <div class="mt-5 overflow-hidden rounded-card border border-line">
+        <div class="overflow-x-auto scrollbar-thin">
+          <table class="w-full border-collapse text-left text-[0.85rem]">
+            <caption class="sr-only">按量价格（每百万 token）</caption>
+            <thead>
+              <tr class="border-b border-line bg-surface-2/70 text-[0.66rem] uppercase tracking-[0.12em] text-faint">
+                <th scope="col" class="px-4 py-3 font-medium">模型</th>
+                <th scope="col" class="px-4 py-3 font-medium">厂商</th>
+                <th scope="col" class="px-4 py-3 text-right font-medium">输入 / 每百万</th>
+                <th scope="col" class="px-4 py-3 text-right font-medium">输出 / 每百万</th>
+                <th scope="col" class="px-4 py-3 text-right font-medium">上下文</th>
+              </tr>
+            </thead>
+            <tbody>
+              {paid.map((model) => {
+                const hasDiscount = model.discountInputPer1M !== null && model.discountInputPer1M !== model.inputPer1M
+                return (
+                  <tr class="border-b border-line/70 last:border-0 hover:bg-(--hover)">
+                    <td class="px-4 py-3">
+                      <a href={`/zh/models/${model.slug}`} class="font-medium text-fg hover:text-brand-text">{model.name}</a>
+                      <code class="ml-2 font-mono text-[0.68rem] text-faint">{model.id}</code>
+                    </td>
+                    <td class="px-4 py-3 text-muted">{model.provider}</td>
+                    <td class="money px-4 py-3 text-right text-fg">
+                      {hasDiscount ? (
+                        <span class="flex items-baseline justify-end gap-1.5">
+                          <span class="text-brand-text">{formatPrice(effectiveInput(model))}</span>
+                          <span class="text-[0.68rem] text-faint line-through">{formatPrice(model.inputPer1M)}</span>
+                        </span>
+                      ) : (
+                        formatPrice(effectiveInput(model))
+                      )}
+                    </td>
+                    <td class="money px-4 py-3 text-right text-fg">{formatPrice(effectiveOutput(model))}</td>
+                    <td class="px-4 py-3 text-right text-muted">{model.contextWindow}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="mt-3 text-[0.75rem] text-faint">
+        共 {catalogMeta.count} 个模型，其中 {catalogMeta.freeCount} 个免费分组模型见
+        <a href="/zh/models?group=free" class="underline hover:text-muted">目录页</a>。价格来自 {catalogMeta.generatedAt.slice(0, 10)} 的公开目录快照。
+      </p>
+    </section>
+
+    <!-- Subscriptions -->
+    <section class="mt-14" aria-labelledby="subscriptions">
+      <SectionHeading
+        eyebrow="订阅"
+        title="$5 到 $100 的可预期月配额"
+        description="用量稳定时，订阅用一笔月费代替逐笔 token 账单。$5、$10、$20、$30 与 $100 五档，付款前可在控制台看到当前配额与包含模型。"
+      />
+      <div class="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        {['$5', '$10', '$20', '$30', '$100'].map((price, index) => (
+          <div class="card-soft depth p-4">
+            <p class="money text-lg text-fg">{price}<span class="text-[0.72rem] text-faint">/月</span></p>
+            <p class="mt-1 text-[0.72rem] text-faint">{index === 4 ? '最大月配额' : '月配额'}</p>
+          </div>
+        ))}
+      </div>
+      <div class="mt-5 flex flex-wrap gap-3">
+        <a href={`${site.appUrl}/subscriptions`} class="btn btn-primary">查看订阅方案</a>
+        <a href="/zh/contact" class="btn btn-secondary">咨询批量价格</a>
+      </div>
+    </section>
+
+    <!-- Enterprise -->
+    <section class="mt-14">
+      <div class="card depth p-7 sm:p-8">
+        <div class="grid gap-6 lg:grid-cols-[1.4fr_1fr] lg:items-center">
+          <div>
+            <p class="eyebrow">企业版</p>
+            <h2 class="mt-2 text-[1.4rem] font-semibold tracking-[-0.025em] text-fg">容量、部署与采购流程</h2>
+            <p class="mt-3 text-[0.9rem] leading-relaxed text-muted">
+              独享吞吐、私有或自托管部署、数据处理协议、子处理者清单与安全问卷。
+              每个合作都书面约定条款——拿不出的认证，我们不写。
+            </p>
+          </div>
+          <div class="flex flex-col gap-2">
+            <a href="/enterprise" class="btn btn-secondary">企业版总览</a>
+            <a href="/zh/contact" class="btn btn-primary">联系销售</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="mt-14" aria-labelledby="billing-faq">
+      <h2 id="billing-faq" class="text-[1.15rem] font-semibold tracking-[-0.02em] text-fg">计费问答</h2>
+      <div class="mt-5 divide-y divide-line border-y border-line">
+        {faqs.map((faq) => (
+          <details class="group py-4">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-[0.93rem] font-medium text-fg">
+              {faq.q}
+              <svg viewBox="0 0 24 24" class="size-4 shrink-0 text-faint transition-transform group-open:rotate-45" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+              </svg>
+            </summary>
+            <p class="mt-3 pr-8 text-[0.88rem] leading-relaxed text-muted">{faq.a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  </Container>
+</BaseLayout>

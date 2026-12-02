@@ -1,0 +1,161 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import Container from '@/components/Container.astro'
+import SectionHeading from '@/components/SectionHeading.astro'
+import Badge from '@/components/Badge.astro'
+import { site, appLinks } from '@/data/site'
+
+const base = site.url
+
+const scopes = [
+  {
+    title: '专用容量',
+    body: '为你的账户预留吞吐，新品发布或批量任务不再与免费层流量争抢。',
+    tag: '合同',
+  },
+  {
+    title: '私有部署',
+    body: 'APInexGate 运行在你的 VPC 或硬件上，用你自己的供应商密钥。你的提示词永远不出内网。',
+    tag: '自托管',
+  },
+  {
+    title: '白标',
+    body: '以你的品牌为内部团队或你自己的客户运行网关，用你的定价和你的域名。',
+    tag: '转售',
+  },
+  {
+    title: '采购包',
+    body: 'DPA、次级处理者清单、安全问卷答复、架构说明和发票结算。',
+    tag: '文档',
+  },
+  {
+    title: '边缘身份',
+    body: '自托管部署中，把控制台放到你的 IdP 之后（OIDC 或 SAML 反向代理）。没有共享本地账号。',
+    tag: '部署',
+  },
+  {
+    title: '支持与升级',
+    body: '指定的技术对接人、响应时间目标和共享通道——写进合同，而不是默认。',
+    tag: '合同',
+  },
+]
+
+const phases = [
+  { step: '01', title: '范围界定', body: '模型、体量、数据位置、部署形态，以及你的安全团队会问到的约束。' },
+  { step: '02', title: '安全评审', body: '问卷、架构与数据流说明、DPA 草案和次级处理者。' },
+  { step: '03', title: '试点', body: '有明确成功标准的封闭工作负载：质量、延迟、单次请求成本。' },
+  { step: '04', title: '签约与推广', body: '书面范围、约定的 SLA（如有）、开票，以及脱离试点密钥的迁移计划。' },
+]
+---
+<BaseLayout
+  title="企业版 — 专用容量、私有部署与采购"
+  description="在你自己的环境运行 APInexGate，在托管 API 上预留容量，带 DPA、安全评审和发票结算进行采购。"
+  path="/zh/enterprise"
+  locale="zh"
+  alternates={[
+    { locale: 'en', href: `${base}/enterprise` },
+    { locale: 'de', href: `${base}/de/enterprise` },
+    { locale: 'zh', href: `${base}/zh/enterprise` },
+  ]}
+>
+  <section class="relative overflow-hidden border-b border-line">
+    <div class="pointer-events-none absolute inset-0 grid-lines opacity-50" aria-hidden="true"></div>
+    <Container width="wide" class="relative py-14 sm:py-20">
+      <div class="max-w-3xl">
+        <Badge tone="brand" dot>企业版</Badge>
+        <h1 class="mt-5 text-balance text-[2.2rem] font-semibold leading-[1.06] tracking-[-0.04em] text-fg sm:text-[3rem]">
+          同样的网关，按你的条件
+        </h1>
+        <p class="mt-5 text-pretty text-[1.02rem] leading-relaxed text-muted">
+          APInex 核心开源，这改变了企业对话：你可以审查网关、自己运行，
+          也可以带合同购买托管服务。我们对每次合作做书面界定，
+          不发布无法举证的认证或 SLA。
+        </p>
+        <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+          <a href="/zh/contact" class="btn btn-primary btn-lg">和我们聊聊</a>
+          <a href={site.repos.gate} target="_blank" rel="noreferrer noopener" class="btn btn-secondary btn-lg">
+            审查网关源码
+          </a>
+        </div>
+      </div>
+    </Container>
+  </section>
+
+  <Container width="wide" class="py-16">
+    <SectionHeading
+      eyebrow="范围"
+      title="企业合作可以包含什么"
+      description="下面每一项都按合作单独约定。这里没有任何一项声称：某证书或某功能已面向所有客户生效。"
+    />
+    <div class="mt-9 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {scopes.map((scope) => (
+        <div class="card depth flex flex-col p-5">
+          <div class="flex items-start justify-between gap-3">
+            <h3 class="text-[0.96rem] font-semibold text-fg">{scope.title}</h3>
+            <Badge tone="neutral">{scope.tag}</Badge>
+          </div>
+          <p class="mt-2 text-[0.86rem] leading-relaxed text-muted">{scope.body}</p>
+        </div>
+      ))}
+    </div>
+
+    <div class="mt-14 grid gap-10 lg:grid-cols-[1fr_1fr]">
+      <section aria-labelledby="security-posture">
+        <h2 id="security-posture" class="text-[1.35rem] font-semibold tracking-[-0.025em] text-fg">安全状况，直说</h2>
+        <div class="mt-5 space-y-3 text-[0.9rem] leading-relaxed text-muted">
+          <p>
+            到托管 API 的流量全程 TLS 加密。网关把请求转发给你选定的模型供应商；
+            该供应商按其自身条款处理载荷。APInex 不会拿你的内容训练模型。
+          </p>
+          <p>
+            受监管的工作负载通常答案是私有部署：APInexGate 在你的网络里，
+            用你的供应商合同。留存、属地和网络访问由你定义和审计。
+          </p>
+          <p>
+            除非写进你签署的协议，否则我们不声称 SOC 2、ISO 27001 或特定的
+            数据属地保证。在你需要之前，先要走当前的次级处理者清单和安全问卷。
+          </p>
+        </div>
+        <a href="/zh/security" class="mt-5 inline-block text-[0.85rem] text-brand-text hover:underline">安全总览 →</a>
+      </section>
+
+      <section aria-labelledby="how-it-runs">
+        <h2 id="how-it-runs" class="text-[1.35rem] font-semibold tracking-[-0.025em] text-fg">合作方式</h2>
+        <ol class="mt-5 flex flex-col gap-4">
+          {phases.map((phase) => (
+            <li class="flex gap-4">
+              <span class="money mt-0.5 text-[0.72rem] text-brand-text">{phase.step}</span>
+              <div>
+                <p class="text-[0.92rem] font-medium text-fg">{phase.title}</p>
+                <p class="mt-1 text-[0.85rem] leading-relaxed text-muted">{phase.body}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </div>
+
+    <section class="mt-16">
+      <div class="relative overflow-hidden rounded-card border border-brand/25 bg-surface p-8 sm:p-10">
+        <div class="pointer-events-none absolute inset-0 grid-lines opacity-30" aria-hidden="true"></div>
+        <div class="relative grid gap-8 lg:grid-cols-[1.5fr_1fr] lg:items-center">
+          <div>
+            <p class="eyebrow">开始</p>
+            <h2 class="mt-2 text-balance text-[1.6rem] font-semibold tracking-[-0.03em] text-fg">
+              带着你的安全问卷和工作负载来
+            </h2>
+            <p class="mt-3 max-w-xl text-[0.92rem] leading-relaxed text-muted">
+              告诉我们模型、体量和数据必须落在哪里。我们会回复部署形态和书面范围，
+              而不是一本宣传册。
+            </p>
+          </div>
+          <div class="flex flex-col gap-2">
+            <a href="/zh/contact" class="btn btn-primary">联系销售</a>
+            <a href="/docs/self-hosting" class="btn btn-secondary">阅读自托管指南</a>
+            <a href={appLinks.register} class="btn btn-ghost">用免费密钥起步</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </Container>
+</BaseLayout>

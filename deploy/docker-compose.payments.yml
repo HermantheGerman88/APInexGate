@@ -1,0 +1,43 @@
+# Payments service overlay: Stripe + NOWPayments checkout and webhooks.
+#
+# Always run it together with the database overlay (the service needs `db`):
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.db.yml \
+#                  -f deploy/docker-compose.payments.yml up -d --build
+#
+# Public entry point is the reverse proxy, not this port: the site container
+# (nginx, deploy/nginx.conf) forwards /api/payments/* to payments:8090 over
+# the compose network. On the cloud VPS, Caddy can also map
+# https://apinex.bond/api/payments/* straight to 127.0.0.1:8090 (PAYMENTS.md).
+# Provider webhooks therefore reach:
+#   https://apinex.bond/api/payments/webhooks/stripe
+#   https://apinex.bond/api/payments/webhooks/nowpayments
+#
+# Secrets live in deploy/.env.payments (gitignored); the template is
+# deploy/.env.payments.example.
+services:
+  payments:
+    build:
+      # Relative paths resolve against the FIRST -f file (the repo-root
+      # docker-compose.yml), so "." is the repository root here. Alone, this
+      # file would make deploy/ the project directory and fail on
+      # `depends_on: db`. The image needs deploy/db next to the code (see
+      # payments/Dockerfile); the root .dockerignore keeps the context small.
+      # The documented -f order is guarded in image-contract.test.mjs.
+      context: .
+      dockerfile: payments/Dockerfile
+    env_file:
+      - path: ./deploy/.env.payments
+      # Optional Svix-only file written by payments/scripts/svix-provision.mjs.
+      # Keeping it separate means rotating the webhook key never touches the
+      # Stripe/NOWPayments secrets.
+      - path: ./deploy/.env.svix
+        required: false
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      # Loopback only; the reverse proxy terminates TLS and forwards here.
+      - '127.0.0.1:8090:8090'
+    # Der Healthcheck steht im Image (payments/Dockerfile) — eine Definition
+    # für Compose und `docker run`, statt zwei Intervalle zu pflegen.
+    restart: unless-stopped

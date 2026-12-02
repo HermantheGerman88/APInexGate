@@ -1,0 +1,72 @@
+---
+import type { Locale } from '@/i18n/config'
+import { getLocaleFromPath } from '@/i18n/config'
+import { en } from '@/i18n/en'
+import { de } from '@/i18n/de'
+import { zh } from '@/i18n/zh'
+
+interface Props {
+  class?: string
+}
+
+const { class: className = '' } = Astro.props
+const locale: Locale = getLocaleFromPath(Astro.url.pathname)
+const t = { en, de, zh }[locale].theme
+
+const options = [
+  { value: 'apinex', short: t.shortApinex, name: t.apinex },
+  { value: 'github-dark', short: t.shortDark, name: t.githubDark },
+  { value: 'github-light', short: t.shortLight, name: t.githubLight },
+]
+---
+<div class={`flex items-center gap-0.5 ${className}`} role="group" aria-label={t.label}>
+  {options.map((option) => (
+    <button
+      type="button"
+      data-theme-value={option.value}
+      title={option.name}
+      aria-label={option.name}
+      aria-pressed={option.value === 'apinex' ? 'true' : 'false'}
+      class="rounded-full px-2.5 py-1 text-[0.75rem] text-muted transition-colors hover:text-fg aria-pressed:bg-(--hover) aria-pressed:font-medium aria-pressed:text-fg"
+    >
+      {option.short}
+    </button>
+  ))}
+</div>
+
+<script>
+  const flag = window as unknown as { __apinexThemeInit?: boolean }
+  if (!flag.__apinexThemeInit) {
+    flag.__apinexThemeInit = true
+    const root = document.documentElement
+    const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-theme-value]')]
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+    const colors: Record<string, string> = {
+      apinex: '#050b0d',
+      'github-dark': '#0d1117',
+      'github-light': '#ffffff',
+    }
+
+    const paint = (theme: string) => {
+      root.dataset.theme = theme
+      try {
+        localStorage.setItem('apinex-theme', theme)
+      } catch {
+        /* private mode: theme still applies for this visit */
+      }
+      if (meta && colors[theme]) meta.setAttribute('content', colors[theme])
+      for (const button of buttons) {
+        button.setAttribute('aria-pressed', button.dataset.themeValue === theme ? 'true' : 'false')
+      }
+    }
+
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        if (button.dataset.themeValue) paint(button.dataset.themeValue)
+      })
+    }
+
+    // Sync pressed state with the theme the head script applied before paint.
+    paint(root.dataset.theme || 'apinex')
+  }
+</script>

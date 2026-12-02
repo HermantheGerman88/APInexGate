@@ -1,0 +1,597 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import Container from '@/components/Container.astro'
+import SectionHeading from '@/components/SectionHeading.astro'
+import Badge from '@/components/Badge.astro'
+import CodeTabs from '@/components/CodeTabs.astro'
+import {
+  catalogMeta,
+  showcaseModels,
+  cheapestPaid,
+  getModel,
+  effectiveInput,
+  effectiveOutput,
+  formatContext,
+  formatPrice,
+  vendorFamilies,
+} from '@/data/catalog'
+import { site, appLinks } from '@/data/site'
+
+const base = site.apiBaseUrl
+const freeExample = getModel('free-gemini-3-8-flash') ?? showcaseModels[0]
+const cheapest = cheapestPaid[0]
+const generated = catalogMeta.generatedAt.slice(0, 10)
+const siteUrl = site.url
+
+const heroTabs = [
+  {
+    label: 'cURL',
+    lang: 'bash',
+    code: `curl ${base}/chat/completions \\\\\n  -H "Authorization: Bearer $APINEX_API_KEY" \\\\\n  -H "Content-Type: application/json" \\\\\n  -d '{\n    "model": "${freeExample.id}",\n    "messages": [{ "role": "user", "content": "Erkläre SSE in einem Satz." }],\n    "stream": true\n  }'`,
+  },
+  {
+    label: 'TypeScript',
+    lang: 'ts',
+    code: `import OpenAI from 'openai'\n\nconst client = new OpenAI({\n  apiKey: process.env.APINEX_API_KEY,\n  baseURL: '${base}',\n})\n\nconst stream = await client.chat.completions.create({\n  model: '${freeExample.id}',\n  messages: [{ role: 'user', content: 'Erkläre SSE in einem Satz.' }],\n  stream: true,\n})\n\nfor await (const chunk of stream) {\n  process.stdout.write(chunk.choices[0]?.delta?.content ?? '')\n}`,
+  },
+  {
+    label: 'Python',
+    lang: 'python',
+    code: `import os\nfrom openai import OpenAI\n\nclient = OpenAI(\n    api_key=os.environ["APINEX_API_KEY"],\n    base_url="${base}",\n)\n\nstream = client.chat.completions.create(\n    model="${freeExample.id}",\n    messages=[{"role": "user", "content": "Erkläre SSE in einem Satz."}],\n    stream=True,\n)\n\nfor chunk in stream:\n    print(chunk.choices[0].delta.content or "", end="")`,
+  },
+]
+
+const developerTabs = [
+  {
+    label: 'Tool-Calling',
+    lang: 'ts',
+    code: `const response = await client.chat.completions.create({\n  model: '${freeExample.id}',\n  messages: [{ role: 'user', content: 'Wie ist das Wetter in Berlin?' }],\n  tools: [{\n    type: 'function',\n    function: {\n      name: 'get_weather',\n      description: 'Aktuelles Wetter einer Stadt',\n      parameters: {\n        type: 'object',\n        properties: { city: { type: 'string' } },\n        required: ['city'],\n      },\n    },\n  }],\n})\n\nconsole.log(response.choices[0].message.tool_calls)`,
+  },
+  {
+    label: 'Vision',
+    lang: 'ts',
+    code: `const response = await client.chat.completions.create({\n  model: '${freeExample.id}',\n  messages: [{\n    role: 'user',\n    content: [\n      { type: 'text', text: 'Was ist auf diesem Screenshot?' },\n      { type: 'image_url', image_url: { url: 'https://example.com/shot.png' } },\n    ],\n  }],\n})\n\nconsole.log(response.choices[0].message.content)`,
+  },
+  {
+    label: 'Modelle listen',
+    lang: 'bash',
+    code: `curl ${base}/models \\\\\n  -H "Authorization: Bearer $APINEX_API_KEY"`,
+  },
+]
+
+const values = [
+  {
+    title: 'Ein Endpunkt statt acht',
+    body: 'OpenAI, Anthropic, Google, DeepSeek, Qwen, Kimi, GLM und Grok hinter einer einzigen OpenAI-kompatiblen API. Basis-URL tauschen, Client behalten.',
+    icon: 'M4 7h16M4 12h10M4 17h6',
+  },
+  {
+    title: 'Drop-in-kompatibel',
+    body: 'Chat Completions, Responses, Anthropic Messages und der Decision-Endpunkt. Die offiziellen OpenAI- und Anthropic-SDKs laufen unverändert.',
+    icon: 'M8 4v16M16 4v16M4 8h16M4 16h16',
+  },
+  {
+    title: 'Free-Lane und flache Preise',
+    body: `${catalogMeta.freeCount} kostenlose Modelle, danach Pay-as-you-go ab ${cheapest ? formatPrice(effectiveInput(cheapest)) : '$0.04'} pro 1 Mio. Tokens. Keine Sitz-Mindestmengen, keine Karte für den Start.`,
+    icon: 'M12 3v18M6 8h9a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h10',
+  },
+]
+
+const plans = [
+  {
+    name: 'Free',
+    price: '$0',
+    note: 'Keine Karte nötig',
+    points: [`${catalogMeta.freeCount} kostenlose Modelle`, '1 Mio. Tokens Kontext bei den meisten Modellen', 'OpenAI-kompatible API', 'Dashboard-Keys und Nutzung'],
+    cta: { label: 'Kostenlos starten', href: appLinks.register },
+  },
+  {
+    name: 'Pay as you go',
+    price: cheapest ? formatPrice(effectiveInput(cheapest)) : '$0.04',
+    suffix: '/1 Mio. in',
+    note: 'Pro Token abgerechnet',
+    points: [`Alle ${catalogMeta.count} Modelle`, 'Input und Output getrennt abgerechnet', 'Free-Tier-Aliase bleiben kostenlos', 'Kein monatliches Minimum'],
+    cta: { label: 'Preise ansehen', href: '/de/pricing' },
+  },
+  {
+    name: 'Abo',
+    price: '$5',
+    suffix: '/Monat',
+    note: 'Von $5 bis $100',
+    points: ['Monatskontingent', 'Zugang zu Abo-Modellen', 'Keine Einzelrechnungen', 'Im Dashboard kündbar'],
+    cta: { label: 'Pläne ansehen', href: `${site.appUrl}/subscriptions` },
+  },
+  {
+    name: 'Enterprise',
+    price: 'Custom',
+    note: 'Vertrag und Rechnung',
+    points: ['Reservierte Kapazität', 'Self-hosted oder privates Deployment', 'DPA und Security-Review', 'Support für die Beschaffung'],
+    cta: { label: 'Kontakt aufnehmen', href: '/enterprise' },
+  },
+]
+
+const faqs = [
+  {
+    q: 'Ist die API wirklich OpenAI-kompatibel?',
+    a: 'Ja. Clients zeigen auf https://api.apinex.bond/v1 und nutzen dieselben Request- und Response-Formen wie OpenAI Chat Completions. Die offiziellen openai-SDKs für TypeScript und Python funktionieren mit nur geänderter Basis-URL und Key.',
+  },
+  {
+    q: 'Welche Modelle kann ich kostenlos nutzen?',
+    a: `Modelle der Free-Gruppe (IDs beginnen mit free/) kosten pro Token nichts. Der Katalog listet aktuell ${catalogMeta.freeCount} davon, darunter Gemini 3.8 Flash, DeepSeek V4.1 Flash und Qwen 3.8 MAX. Für Free-Group-Anfragen kann ein Kontingentgewicht gelten.`,
+  },
+  {
+    q: 'Wie wird die Nutzung abgerechnet?',
+    a: 'Pay-as-you-go wird pro Token mit getrennten Input- und Output-Preisen pro 1 Mio. Tokens abgerechnet. Abos sind ein monatlicher Festbetrag mit Kontingent. Free-Group-Modelle werden nicht berechnet.',
+  },
+  {
+    q: 'Behaltet ihr meine Prompts und Antworten?',
+    a: 'Das Gateway leitet Anfragen an den Upstream-Anbieter weiter und nutzt deine Inhalte nicht für Training. Speicherung hängt vom Anbieter und vom Deployment ab; Details stehen auf der Security-Seite und im DPA.',
+  },
+  {
+    q: 'Kann ich das Gateway selbst hosten?',
+    a: 'Ja. APInexGate ist MIT-lizenziert und läuft als Fastify-Service mit SQLite, sodass du es auf eigener Infrastruktur betreiben kannst. Die gehostete API ist die gemanagte Variante desselben Gateways.',
+  },
+  {
+    q: 'Was passiert bei einem Anbieterausfall?',
+    a: 'Der Katalog wird per Health-Check überwacht, und Anfragen können auf eine andere Modellfamilie geroutet werden. Verfügbarkeit steht auf der Statusseite. Vertragliche SLAs werden pro Enterprise-Engagement vereinbart.',
+  },
+]
+
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((faq) => ({
+    '@type': 'Question',
+    name: faq.q,
+    acceptedAnswer: { '@type': 'Answer', text: faq.a },
+  })),
+}
+
+const softwareJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'APInex',
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'Web',
+  description: 'Eine OpenAI-kompatible API für Frontier-Modelle: Free-Tier, Pay-as-you-go und Enterprise-Deployments.',
+  offers: [
+    { '@type': 'Offer', name: 'Free', price: '0', priceCurrency: 'USD' },
+    { '@type': 'Offer', name: 'Pay as you go', price: String(cheapest?.inputPer1M ?? 0.04), priceCurrency: 'USD' },
+  ],
+}
+---
+<BaseLayout
+  title="APInex — Eine API für jedes Modell"
+  description="Frontier-Modelle von OpenAI, Anthropic, Google, DeepSeek und mehr hinter einem Endpunkt. Eine Basis-URL ändern, SDK behalten, das passende Modell wählen — kostenlos, wo es geht, kostenpflichtig, wo es zählt."
+  path="/de"
+  locale="de"
+  alternates={[
+    { locale: 'en', href: `${siteUrl}/` },
+    { locale: 'de', href: `${siteUrl}/de` },
+    { locale: 'zh', href: `${siteUrl}/zh` },
+  ]}
+  jsonLd={[faqJsonLd, softwareJsonLd]}
+>
+  <!-- Hero -->
+  <section class="relative overflow-hidden">
+    <div class="pointer-events-none absolute inset-0 grid-lines opacity-60" aria-hidden="true"></div>
+    <div
+      class="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full opacity-40 blur-[120px]"
+      style="background: radial-gradient(closest-side, rgba(31,220,138,0.28), transparent 70%)"
+      aria-hidden="true"
+    >
+    </div>
+
+    <Container width="wide" class="relative pb-14 pt-14 sm:pt-20 lg:pb-20">
+      <div class="grid items-center gap-12 lg:grid-cols-[1.02fr_1fr] lg:gap-14">
+        <div class="rise-in">
+          <div class="flex flex-wrap items-center gap-2">
+            <Badge tone="brand" dot>{catalogMeta.count} Modelle live</Badge>
+            <Badge tone="neutral">OpenAI-kompatibel</Badge>
+            <Badge tone="info">{catalogMeta.freeCount} kostenlos</Badge>
+          </div>
+
+          <h1 class="mt-6 text-balance text-[2.6rem] font-semibold leading-[1.03] tracking-[-0.04em] sm:text-[3.4rem] lg:text-[3.75rem]">
+            <span class="text-stage">Eine API für</span><br />
+            <span class="text-mint">jedes Modell.</span>
+          </h1>
+
+          <p class="mt-6 max-w-xl text-pretty text-[1.02rem] leading-relaxed text-muted">
+            Frontier-Modelle von OpenAI, Anthropic, Google, DeepSeek und mehr hinter einem einzigen
+            Endpunkt. Eine Basis-URL ändern, SDK behalten und das Modell wählen, das zum Job passt —
+            kostenlos, wo es geht, kostenpflichtig, wo es zählt.
+          </p>
+
+          <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+            <a href={appLinks.register} class="btn btn-primary btn-lg">
+              Kostenlos starten
+              <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </a>
+            <a href="/de/models" class="btn btn-secondary btn-lg">Katalog durchsuchen</a>
+          </div>
+
+          <dl class="mt-10 grid max-w-lg grid-cols-2 gap-x-6 gap-y-4 border-t border-line pt-6 sm:grid-cols-4">
+            <div>
+              <dt class="text-[0.68rem] uppercase tracking-[0.14em] text-faint">Modelle</dt>
+              <dd class="money mt-1 text-lg text-fg">{catalogMeta.count}</dd>
+            </div>
+            <div>
+              <dt class="text-[0.68rem] uppercase tracking-[0.14em] text-faint">Free-Tier</dt>
+              <dd class="mt-1 text-lg text-fg">{catalogMeta.freeCount} Modelle</dd>
+            </div>
+            <div>
+              <dt class="text-[0.68rem] uppercase tracking-[0.14em] text-faint">Anbieter</dt>
+              <dd class="mt-1 text-lg text-fg">{vendorFamilies.length}</dd>
+            </div>
+            <div>
+              <dt class="text-[0.68rem] uppercase tracking-[0.14em] text-faint">Karte nötig</dt>
+              <dd class="mt-1 text-lg text-fg">Nein</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="relative">
+          <div
+            class="pointer-events-none absolute -inset-6 rounded-[36px] opacity-30 blur-2xl"
+            style="background: radial-gradient(60% 60% at 60% 20%, rgba(31,220,138,0.35), transparent 70%)"
+            aria-hidden="true"
+          >
+          </div>
+          <CodeTabs tabs={heroTabs} title="Schnellstart" class="relative" />
+          <p class="mt-3 flex items-center gap-2 text-[0.75rem] text-faint">
+            <span class="size-1.5 rounded-full bg-brand" aria-hidden="true"></span>
+            Katalog synchronisiert {generated} · {catalogMeta.count} Modelle · Free-Group-IDs beginnen mit <code class="font-mono">free/</code>
+          </p>
+        </div>
+      </div>
+    </Container>
+
+    <!-- Provider strip -->
+    <div class="relative border-y border-line bg-surface/30 py-5">
+      <div class="overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
+        <div class="flex w-max animate-marquee items-center gap-10 motion-reduce:animate-none">
+          {[...vendorFamilies, ...vendorFamilies].map((vendor) => (
+            <span class="whitespace-nowrap text-[0.92rem] font-medium tracking-[-0.01em] text-faint">{vendor}</span>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Value props -->
+  <section class="py-20">
+    <Container width="wide">
+      <SectionHeading
+        eyebrow="Warum APInex"
+        title="Gebaut für Teams, die nicht auf einen Anbieter wetten"
+        description="Ein Gateway, kein weiteres Modell. Du bekommst einen Vertrag, einen Key und eine Request-Form für jede Familie — und die Freiheit zu wechseln, wenn sich Qualität, Preis oder Latenz ändern."
+      />
+      <div class="mt-10 grid gap-4 md:grid-cols-3">
+        {values.map((value) => (
+          <div class="card depth p-6">
+            <span class="grid size-10 place-items-center rounded-control bg-brand/10 text-brand-text">
+              <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+                <path d={value.icon} />
+              </svg>
+            </span>
+            <h3 class="mt-4 text-[1.02rem] font-semibold text-fg">{value.title}</h3>
+            <p class="mt-2 text-[0.9rem] leading-relaxed text-muted">{value.body}</p>
+          </div>
+        ))}
+      </div>
+    </Container>
+  </section>
+
+  <!-- Catalog preview -->
+  <section class="border-y border-line bg-surface/20 py-20">
+    <Container width="wide">
+      <div class="flex flex-wrap items-end justify-between gap-6">
+        <SectionHeading
+          eyebrow="Live aus dem Katalog"
+          title="Sechs Modelle für den Einstieg"
+          description="Preise, Kontextfenster und Funktionen kommen beim Build direkt aus dem öffentlichen Katalog-Endpunkt — nicht aus einer Marketing-Tabelle."
+        />
+        <a href="/de/models" class="btn btn-secondary">Alle {catalogMeta.count} Modelle</a>
+      </div>
+
+      <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {showcaseModels.map((model) => (
+          <a href={`/de/models/${model.slug}`} class="card depth group flex flex-col p-5 transition-colors hover:bg-raised">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <p class="truncate font-medium text-fg group-hover:text-brand-text">{model.name}</p>
+                <p class="mt-0.5 text-[0.75rem] text-faint">{model.provider} · {model.group === 'free' ? 'Free-Gruppe' : 'Kostenpflichtig'}</p>
+              </div>
+              {model.group === 'free' ? <Badge tone="brand">Gratis</Badge> : <Badge tone="neutral">{formatPrice(effectiveInput(model))}/1 Mio.</Badge>}
+            </div>
+
+            <dl class="mt-5 grid grid-cols-3 gap-2 border-t border-line pt-4 text-[0.78rem]">
+              <div>
+                <dt class="text-faint">Input</dt>
+                <dd class="money mt-0.5 text-fg">{effectiveInput(model) === 0 ? 'Kostenlos' : formatPrice(effectiveInput(model))}</dd>
+              </div>
+              <div>
+                <dt class="text-faint">Output</dt>
+                <dd class="money mt-0.5 text-fg">{effectiveOutput(model) === 0 ? 'Kostenlos' : formatPrice(effectiveOutput(model))}</dd>
+              </div>
+              <div>
+                <dt class="text-faint">Kontext</dt>
+                <dd class="mt-0.5 text-fg">{formatContext(model)}</dd>
+              </div>
+            </dl>
+
+            <div class="mt-4 flex flex-wrap items-center gap-1.5">
+              {model.capabilities.length === 0 && <span class="text-[0.72rem] text-faint">Nur Text</span>}
+              {model.capabilities.map((cap) => (
+                <span class="rounded border border-line-strong px-1.5 py-0.5 text-[0.65rem] text-muted">
+                  {cap === 'tools' ? 'Tool-Calling' : cap === 'vision' ? 'Vision' : cap}
+                </span>
+              ))}
+              <span class="ml-auto font-mono text-[0.68rem] text-faint group-hover:text-brand-text">Details →</span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </Container>
+  </section>
+
+  <!-- Developer experience -->
+  <section class="py-20">
+    <Container width="wide">
+      <div class="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+        <div>
+          <SectionHeading
+            eyebrow="Developer Experience"
+            title="Dein vorhandenes SDK ist die Integration"
+            description="Kein eigener Client, kein neuer Auth-Tanz, kein Wrapper-Paket zum Pflegen. Zeige das OpenAI- oder Anthropic-SDK auf APInex und versende."
+          />
+          <ul class="mt-7 flex flex-col gap-3">
+            {[
+              'Chat Completions, Responses und Anthropic Messages Endpunkte',
+              'Streaming mit Server-Sent Events, Tool-Calling und Vision-Passthrough',
+              'Modellkatalog unter /v1/models, Guthaben und Abo griffbereit',
+              'Decision-Endpunkt für schnelle Klassifikatormodelle',
+            ].map((item) => (
+              <li class="flex gap-3 text-[0.92rem] text-muted">
+                <svg viewBox="0 0 24 24" class="mt-0.5 size-4 shrink-0 text-brand" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="m5 12 4 4L19 6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                {item}
+              </li>
+            ))}
+          </ul>
+          <div class="mt-8 flex flex-wrap gap-3">
+            <a href="/docs/quickstart" class="btn btn-primary">Schnellstart lesen</a>
+            <a href="/docs/api-reference" class="btn btn-secondary">API-Referenz</a>
+          </div>
+        </div>
+        <CodeTabs tabs={developerTabs} title="Beispiele" />
+      </div>
+    </Container>
+  </section>
+
+  <!-- Pricing snapshot -->
+  <section class="border-y border-line bg-surface/20 py-20">
+    <Container width="wide">
+      <SectionHeading
+        eyebrow="Preise"
+        title="Kostenlos starten, linear wachsen"
+        description="Zwei Wege, dasselbe Gateway zu bezahlen: pro Token abgerechnet oder als flaches Monatskontingent. Enterprise-Verträge bringen Kapazität und Support dazu."
+      />
+      <div class="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {plans.map((plan, index) => (
+          <div class={`card depth flex flex-col p-6 ${index === 1 ? 'ring-1 ring-brand/30' : ''}`}>
+            <div class="flex items-center justify-between">
+              <h3 class="text-[0.95rem] font-semibold text-fg">{plan.name}</h3>
+              {index === 1 && <Badge tone="brand">Am flexibelsten</Badge>}
+            </div>
+            <p class="mt-4 flex items-baseline gap-1">
+              <span class="money text-[1.9rem] font-medium leading-none text-fg">{plan.price}</span>
+              {plan.suffix && <span class="text-[0.8rem] text-faint">{plan.suffix}</span>}
+            </p>
+            <p class="mt-1 text-[0.75rem] text-faint">{plan.note}</p>
+            <ul class="mt-5 flex flex-1 flex-col gap-2.5 border-t border-line pt-5">
+              {plan.points.map((point) => (
+                <li class="flex gap-2 text-[0.84rem] text-muted">
+                  <span class="mt-1.5 size-1 shrink-0 rounded-full bg-brand/70" aria-hidden="true"></span>
+                  {point}
+                </li>
+              ))}
+            </ul>
+            <a
+              href={plan.cta.href}
+              class={`btn mt-6 w-full ${index === 1 ? 'btn-primary' : 'btn-secondary'}`}
+            >
+              {plan.cta.label}
+            </a>
+          </div>
+        ))}
+      </div>
+      <p class="mt-6 text-[0.78rem] text-faint">
+        Preise in USD. Abo-Stufen und aktuelle Kontingente stehen im Dashboard.
+      </p>
+    </Container>
+  </section>
+
+  <!-- Reliability -->
+  <section class="py-20">
+    <Container width="wide">
+      <div class="grid gap-10 lg:grid-cols-2 lg:items-center">
+        <div>
+          <SectionHeading
+            eyebrow="Zuverlässigkeit"
+            title="Routing mit Health-Checks, Status für alle sichtbar"
+            description="Der Katalog wird laufend geprüft, und die Statusseite ist die einzige Wahrheit. Wenn ein Anbieter wackelt, siehst du es und routest außen herum."
+          />
+          <div class="mt-8 grid gap-3 sm:grid-cols-2">
+            {[
+              { label: 'Katalog-Health-Checks', value: catalogMeta.sourceHealthCheckedAt ? 'Laufend' : 'Beim Sync' },
+              { label: 'Anbieterfamilien', value: String(vendorFamilies.length) },
+              { label: 'Vertragliche SLA', value: 'Enterprise' },
+            ].map((stat) => (
+              <div class="card-soft depth p-4">
+                <p class="text-[0.7rem] uppercase tracking-[0.14em] text-faint">{stat.label}</p>
+                <p class="mt-1 text-[1.05rem] font-medium text-fg">{stat.value}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div class="card depth overflow-hidden">
+          <div class="flex items-center justify-between border-b border-line px-5 py-3">
+            <p class="text-[0.78rem] font-medium text-fg">Plattformstatus</p>
+            <a href="/status" class="text-[0.75rem] text-brand-text hover:underline">Volle Statusseite</a>
+          </div>
+          <ul class="divide-y divide-line">
+            {[
+              { name: 'API-Gateway', detail: 'Alle Regionen' },
+              { name: 'Modellkatalog', detail: `${catalogMeta.count} Modelle erfasst` },
+              { name: 'Dashboard und Key-Verwaltung', detail: 'APInexGate' },
+            ].map((row) => (
+              <li class="flex items-center justify-between px-5 py-4">
+                <div>
+                  <p class="text-[0.88rem] text-fg">{row.name}</p>
+                  <p class="text-[0.72rem] text-faint">{row.detail}</p>
+                </div>
+                <Badge tone="brand" dot>Funktional</Badge>
+              </li>
+            ))}
+          </ul>
+          <p class="border-t border-line px-5 py-3 text-[0.72rem] leading-relaxed text-faint">
+            Die Health-Werte oben sind der letzte Katalog-Snapshot, kein Live-Probe. Die Statusseite
+            verlinkt die Live-Checks.
+          </p>
+        </div>
+      </div>
+    </Container>
+  </section>
+
+  <!-- Enterprise band -->
+  <section class="pb-20">
+    <Container width="wide">
+      <div class="relative overflow-hidden rounded-card border border-brand/25 bg-surface p-8 sm:p-10">
+        <div
+          class="pointer-events-none absolute -right-24 -top-24 size-[380px] rounded-full opacity-30 blur-3xl"
+          style="background: radial-gradient(closest-side, rgba(31,220,138,0.4), transparent 70%)"
+          aria-hidden="true"
+        >
+        </div>
+        <div class="relative grid gap-8 lg:grid-cols-[1.3fr_1fr] lg:items-center">
+          <div>
+            <p class="eyebrow">Enterprise</p>
+            <h2 class="mt-3 text-balance text-[1.75rem] font-semibold leading-tight tracking-[-0.03em] text-fg sm:text-[2.1rem]">
+              Reservierte Kapazität, privates Deployment, Beschaffung ohne Reibung
+            </h2>
+            <p class="mt-4 max-w-xl text-[0.95rem] leading-relaxed text-muted">
+              Betreibe dasselbe Gateway in deiner Umgebung, reserviere Kapazität oder kaufe die
+              gehostete API unter Vertrag mit DPA und Security-Review. Wir fassen Enterprise-Konditionen
+              pro Engagement — und versprechen nur, was wir liefern können.
+            </p>
+            <div class="mt-7 flex flex-wrap gap-3">
+              <a href="/enterprise" class="btn btn-primary">Enterprise-Übersicht</a>
+              <a href="/de/contact" class="btn btn-secondary">Vertrieb kontaktieren</a>
+            </div>
+          </div>
+          <ul class="grid gap-2.5 text-[0.88rem] text-muted">
+            {[
+              'Self-hosted Deployment (APInexGate, MIT)',
+              'Reservierter Durchsatz und Modell-Routing',
+              'DPA, Subprozessoren und Sicherheitsfragebogen',
+              'Rechnungsabrechnung und Beschaffungsunterlagen',
+            ].map((item) => (
+              <li class="flex gap-2.5">
+                <svg viewBox="0 0 24 24" class="mt-0.5 size-4 shrink-0 text-brand-text" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="m5 12 4 4L19 6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </Container>
+  </section>
+
+  <!-- Open source -->
+  <section class="border-y border-line bg-surface/20 py-20">
+    <Container width="wide">
+      <SectionHeading
+        eyebrow="Open Source"
+        title="Das Gateway ist offen. Das Hosting ist das Produkt."
+        description="APInexGate ist das MIT-lizenzierte Gateway hinter diesem Service. Es baut auf new-api auf, dem AGPL-3.0-Fork von One API — beide sind öffentlich, und die Attribution bleibt sichtbar."
+      />
+      <div class="mt-10 grid gap-4 md:grid-cols-2">
+        <a href={site.repos.gate} target="_blank" rel="noreferrer noopener" class="card depth group p-6 transition-colors hover:bg-raised">
+          <div class="flex items-center justify-between">
+            <h3 class="font-mono text-[0.95rem] text-fg group-hover:text-brand-text">Apinex-AI/APInexGate</h3>
+            <Badge tone="brand">MIT</Badge>
+          </div>
+          <p class="mt-3 text-[0.88rem] leading-relaxed text-muted">
+            Fastify- und SQLite-Gateway mit OpenAI-, Anthropic-, Responses- und Decision-Endpunkten,
+            Abo-Handhabung und Operator-Dashboard.
+          </p>
+          <p class="mt-4 text-[0.78rem] text-faint">github.com/Apinex-AI/APInexGate →</p>
+        </a>
+        <a href={site.repos.newApi} target="_blank" rel="noreferrer noopener" class="card depth group p-6 transition-colors hover:bg-raised">
+          <div class="flex items-center justify-between">
+            <h3 class="font-mono text-[0.95rem] text-fg group-hover:text-brand-text">QuantumNous/new-api</h3>
+            <Badge tone="amber">AGPL-3.0</Badge>
+          </div>
+          <p class="mt-3 text-[0.88rem] leading-relaxed text-muted">
+            Das Multi-Protokoll-Gateway, auf dem APInexGate aufbaut — selbst ein Fork des
+            MIT-lizenzierten One-API-Projekts.
+          </p>
+          <p class="mt-4 text-[0.78rem] text-faint">github.com/QuantumNous/new-api →</p>
+        </a>
+      </div>
+    </Container>
+  </section>
+
+  <!-- FAQ -->
+  <section class="py-20">
+    <Container width="narrow">
+      <SectionHeading eyebrow="FAQ" title="Fragen vor dem ersten Key" align="center" />
+      <div class="mt-9 divide-y divide-line border-y border-line">
+        {faqs.map((faq) => (
+          <details class="group py-4">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-[0.95rem] font-medium text-fg">
+              {faq.q}
+              <svg viewBox="0 0 24 24" class="size-4 shrink-0 text-faint transition-transform group-open:rotate-45" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+              </svg>
+            </summary>
+            <p class="mt-3 pr-8 text-[0.9rem] leading-relaxed text-muted">{faq.a}</p>
+          </details>
+        ))}
+      </div>
+      <p class="mt-6 text-center text-[0.82rem] text-faint">
+        Mehr Details in der <a href="/docs" class="text-brand-text hover:underline">Dokumentation</a> oder direkt per{' '}
+        <a href="/de/contact" class="text-brand-text hover:underline">Kontakt</a>.
+      </p>
+    </Container>
+  </section>
+
+  <!-- Final CTA -->
+  <section class="pb-8">
+    <Container width="wide">
+      <div class="relative overflow-hidden rounded-card border border-line bg-surface p-10 text-center sm:p-14">
+        <div class="pointer-events-none absolute inset-0 grid-lines opacity-40" aria-hidden="true"></div>
+        <div class="relative">
+          <h2 class="text-balance text-[1.8rem] font-semibold leading-tight tracking-[-0.03em] text-fg sm:text-[2.3rem]">
+            Ein Key. Jedes Modell. In zwei Minuten starten.
+          </h2>
+          <p class="mx-auto mt-4 max-w-xl text-[0.95rem] text-muted">
+            Konto erstellen, Key generieren und die erste Anfrage an ein kostenloses Modell senden.
+            Keine Karte, kein Vertriebsgespräch.
+          </p>
+          <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+            <a href={appLinks.register} class="btn btn-primary btn-lg">Kostenloses Konto erstellen</a>
+            <a href="/docs/quickstart" class="btn btn-secondary btn-lg">Schnellstart folgen</a>
+          </div>
+        </div>
+      </div>
+    </Container>
+  </section>
+</BaseLayout>

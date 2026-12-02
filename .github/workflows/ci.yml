@@ -14,7 +14,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            payments/package-lock.json
       - run: npm ci
-      - run: npm run lint
-      - run: npm run build
-      - run: npm run test
+      - run: npm ci --no-audit --no-fund
+        working-directory: payments
+      # Runs lint, the gate build, the Astro site build, the native suite and the payments suite on every CI run.
+      - run: npm run ci

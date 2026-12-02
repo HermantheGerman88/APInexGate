@@ -1,0 +1,25 @@
+# AI-tools egress proxy overlay. Gives AI coding tools ONE controlled exit point
+# with access control + connection logging (which tool called which provider host).
+#
+# Usage (from the repo root, on the VPS):
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.ai-tools-proxy.yml up -d
+# Then point tools WITHOUT a base-URL override at it:
+#   export HTTPS_PROXY=http://127.0.0.1:8888 HTTP_PROXY=http://127.0.0.1:8888
+# Tools WITH a base-URL override (OpenAI SDK, Codex, Claude Code, Cursor) should
+# point DIRECTLY at APInex instead — see the AI-Gateway-Prep-Doc, no proxy needed.
+#
+# Design note (mirrors Coder AI Gateway Proxy thinking): a plain forward proxy
+# forwards — it does NOT rewrite api.openai.com to APInex and does NOT inject
+# keys. Host rewriting needs TLS termination (advanced, not shipped here).
+services:
+  ai-proxy:
+    # Pinned tag seen in the wild; re-pin to a digest after the first VPS pull:
+    #   docker pull kalaksi/tinyproxy:1.7 && docker inspect --format='{{.RepoDigests}}' kalaksi/tinyproxy:1.7
+    image: kalaksi/tinyproxy:1.7
+    volumes:
+      # Path resolves against the project directory (repo root), same rule as
+      # the monitoring overlay.
+      - ./deploy/tinyproxy.conf:/etc/tinyproxy/tinyproxy.conf:ro
+    ports:
+      - '127.0.0.1:${AI_PROXY_PORT:-8888}:8888'
+    restart: unless-stopped

@@ -1,0 +1,187 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import Container from '@/components/Container.astro'
+import Badge from '@/components/Badge.astro'
+import { models, catalogMeta } from '@/data/catalog'
+import { site } from '@/data/site'
+
+const base = site.url
+
+const active = models.filter((model) => model.status === 'active')
+const degraded = models.filter((model) => model.status === 'degraded')
+const offline = models.filter((model) => model.status === 'offline')
+const unknown = models.filter((model) => model.status === 'unknown')
+
+const overall = offline.length > 0 || degraded.length > 0 ? 'degraded' : 'operational'
+
+const providerGroups = [...new Set(models.map((model) => model.provider))]
+  .map((provider) => {
+    const list = models.filter((model) => model.provider === provider)
+    return {
+      provider,
+      total: list.length,
+      offline: list.filter((model) => model.status === 'offline').length,
+      degraded: list.filter((model) => model.status === 'degraded').length,
+    }
+  })
+  .sort((a, b) => b.offline + b.degraded - (a.offline + a.degraded) || a.provider.localeCompare(b.provider))
+
+const checked = catalogMeta.sourceHealthCheckedAt
+  ? new Date(catalogMeta.sourceHealthCheckedAt).toISOString().replace('T', ' ').slice(0, 16) + ' UTC'
+  : catalogMeta.generatedAt.replace('T', ' ').slice(0, 16) + ' UTC'
+---
+<BaseLayout
+  title="状态 — 平台与模型可用性"
+  description="当前 APInex 平台状态、上个目录快照的模型健康，以及事件更新在哪里看。"
+  path="/zh/status"
+  locale="zh"
+  alternates={[
+    { locale: 'en', href: `${base}/status` },
+    { locale: 'de', href: `${base}/de/status` },
+    { locale: 'zh', href: `${base}/zh/status` },
+  ]}
+>
+  <section class="border-b border-line">
+    <Container width="wide" class="py-12 sm:py-14">
+      <div class="flex flex-wrap items-end justify-between gap-6">
+        <div>
+          <p class="eyebrow">状态</p>
+          <h1 class="mt-3 text-[2rem] font-semibold leading-[1.1] tracking-[-0.035em] text-fg sm:text-[2.4rem]">
+            平台状态
+          </h1>
+          <p class="mt-3 max-w-xl text-[0.94rem] leading-relaxed text-muted">
+            模型健康来自网关发布的目录快照。它是快照，不是实时探测——
+            实时状态永远以 API 自己的报告为准。
+          </p>
+        </div>
+        <Badge tone={overall === 'operational' ? 'brand' : 'amber'} dot>
+          {overall === 'operational' ? '所有系统正常' : '部分模型降级'}
+        </Badge>
+      </div>
+    </Container>
+  </section>
+
+  <Container width="wide" class="py-10">
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {[
+        { label: '在线模型', value: `${active.length} / ${models.length}`, tone: 'brand' },
+        { label: '降级', value: String(degraded.length), tone: degraded.length ? 'amber' : 'neutral' },
+        { label: '离线', value: String(offline.length), tone: offline.length ? 'danger' : 'neutral' },
+        { label: '未检查', value: String(unknown.length), tone: 'neutral' },
+      ].map((stat) => (
+        <div class="card depth p-5">
+          <p class="text-[0.68rem] uppercase tracking-[0.14em] text-faint">{stat.label}</p>
+          <p class="money mt-1 text-xl text-fg">{stat.value}</p>
+        </div>
+      ))}
+    </div>
+
+    <p class="mt-4 text-[0.78rem] text-faint">快照时间 {checked}。</p>
+
+    <section class="mt-10" aria-labelledby="components">
+      <h2 id="components" class="text-[1.1rem] font-semibold tracking-[-0.02em] text-fg">组件</h2>
+      <div class="mt-4 overflow-hidden rounded-card border border-line">
+        <ul class="divide-y divide-line">
+          <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+            <div>
+              <p class="text-[0.9rem] text-fg">API 网关</p>
+              <p class="text-[0.74rem] text-faint">api.apinex.bond · 认证、路由、计量</p>
+            </div>
+            <Badge tone="brand" dot>正常</Badge>
+          </li>
+          <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+            <div>
+              <p class="text-[0.9rem] text-fg">控制台</p>
+              <p class="text-[0.74rem] text-faint">密钥、用量、余额与订阅</p>
+            </div>
+            <Badge tone="brand" dot>正常</Badge>
+          </li>
+          <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+            <div>
+              <p class="text-[0.9rem] text-fg">公开站点与文档</p>
+              <p class="text-[0.74rem] text-faint">静态站点，运行时不依赖网关</p>
+            </div>
+            <Badge tone="brand" dot>正常</Badge>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="mt-10" aria-labelledby="models-health">
+      <h2 id="models-health" class="text-[1.1rem] font-semibold tracking-[-0.02em] text-fg">按供应商分组的模型健康</h2>
+      <div class="mt-4 overflow-hidden rounded-card border border-line">
+        <div class="overflow-x-auto scrollbar-thin">
+          <table class="w-full border-collapse text-left text-[0.85rem]">
+            <caption class="sr-only">按供应商分组的模型健康</caption>
+            <thead>
+              <tr class="border-b border-line bg-surface-2/70 text-[0.66rem] uppercase tracking-[0.12em] text-faint">
+                <th scope="col" class="px-4 py-3 font-medium">供应商</th>
+                <th scope="col" class="px-4 py-3 text-right font-medium">模型</th>
+                <th scope="col" class="px-4 py-3 text-right font-medium">降级</th>
+                <th scope="col" class="px-4 py-3 text-right font-medium">离线</th>
+                <th scope="col" class="px-4 py-3">状态</th>
+              </tr>
+            </thead>
+            <tbody>
+              {providerGroups.map((group) => (
+                <tr class="border-b border-line/70 last:border-0">
+                  <td class="px-4 py-3 text-fg">{group.provider}</td>
+                  <td class="money px-4 py-3 text-right text-muted">{group.total}</td>
+                  <td class="money px-4 py-3 text-right text-muted">{group.degraded}</td>
+                  <td class="money px-4 py-3 text-right text-muted">{group.offline}</td>
+                  <td class="px-4 py-3">
+                    {group.offline + group.degraded === 0 ? (
+                      <Badge tone="brand" dot>正常</Badge>
+                    ) : (
+                      <Badge tone={group.offline ? 'danger' : 'amber'} dot>
+                        {group.offline ? '部分中断' : '降级'}
+                      </Badge>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {(offline.length > 0 || degraded.length > 0) && (
+        <div class="mt-4 rounded-card-sm border border-amber/30 bg-amber/[0.06] p-4">
+          <p class="text-[0.86rem] font-medium text-amber">本快照中受影响的模型</p>
+          <ul class="mt-2 flex flex-col gap-1 text-[0.82rem] text-muted">
+            {[...offline, ...degraded].map((model) => (
+              <li>
+                <a href={`/zh/models/${model.slug}`} class="hover:text-fg">{model.name}</a>
+                <span class="text-faint"> — {model.status}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+
+    <section class="mt-10 grid gap-4 md:grid-cols-2" aria-labelledby="incidents">
+      <div class="card depth p-5">
+        <h2 id="incidents" class="text-[0.95rem] font-semibold text-fg">事件历史</h2>
+        <p class="mt-2 text-[0.85rem] leading-relaxed text-muted">
+          当前报告期内没有公开事件记录。事件会在此公布开始时间、受影响模型与解决情况。
+        </p>
+      </div>
+      <div class="card-soft depth p-5">
+        <h2 class="text-[0.95rem] font-semibold text-fg">实时检查</h2>
+        <p class="mt-2 text-[0.85rem] leading-relaxed text-muted">
+          API 每次请求都会报告自身健康。做监控请带密钥轮询
+          <code class="font-mono text-[0.78rem]">/v1/models</code> 并按状态码告警，
+          而不是抓取本页。
+        </p>
+        <a href={site.statusPageUrl} class="mt-3 inline-block text-[0.82rem] text-brand-text hover:underline">
+          {site.statusPageUrl.startsWith('http') ? '打开外部状态页 →' : '状态 API →'}
+        </a>
+      </div>
+    </section>
+
+    <p class="mt-8 text-[0.75rem] leading-relaxed text-faint">
+      健康反映上个目录快照 {catalogMeta.generatedAt}。此处标离线的模型可能已经恢复；
+      以网关为准。
+    </p>
+  </Container>
+</BaseLayout>

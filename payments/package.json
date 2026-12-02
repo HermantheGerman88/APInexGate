@@ -1,0 +1,26 @@
+{
+  "name": "apinex-payments",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Prepaid credit checkout and provider webhooks (Stripe + NOWPayments).",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "ledger:check": "node scripts/ledger-check.mjs",
+    "migrate": "node scripts/migrate.mjs",
+    "reconcile": "node scripts/provider-reconcile.mjs",
+    "deferred": "node scripts/deferred-refunds.mjs",
+    "dispute:watch": "node scripts/dispute-watch.mjs",
+    "test": "node --test --test-concurrency=1"
+  },
+  "dependencies": {
+    "pg": "^8.23.1",
+    "svix": "2.11.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.0"
+  }
+}

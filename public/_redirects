@@ -1,0 +1,12 @@
+# Legacy template routes — mirrors the location blocks in deploy/nginx.conf.
+# Format: Cloudflare Pages / Netlify (`from to status`).
+
+/demo        /models          301
+/developers  /docs            301
+/reports     /               301
+/library     /models          301
+/assessments /               301
+/styleguide  /               301
+/request-demo /contact       301
+/signup      /docs/quickstart 301
+/docs        /docs/           301

@@ -1,0 +1,30 @@
+# Prometheus scrape config for the static site. Evaluates alert-rules.yml
+# every 15s and hands firing alerts to the Alertmanager from the monitoring
+# overlay, which mails them (deploy/alertmanager/). UI: http://127.0.0.1:9090
+# (bound to loopback on the VPS).
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - /etc/prometheus/alert-rules.yml
+
+alerting:
+  # Both containers come from deploy/docker-compose.monitoring.yml and share the
+  # compose default network, so the service name resolves. Without this block
+  # the rules evaluate and fire into nothing — the UI shows them, no mail leaves.
+  alertmanagers:
+    - static_configs:
+        - targets: ['alertmanager:9093']
+
+scrape_configs:
+  - job_name: nginx
+    static_configs:
+      - targets: ['exporter:9113']
+  # Payments service (same compose network when the monitoring overlay runs
+  # together with the payments overlay). Path lives under /api/payments/* so
+  # the existing reverse-proxy rule forwards it without changes.
+  - job_name: payments
+    metrics_path: /api/payments/metrics
+    static_configs:
+      - targets: ['payments:8090']

@@ -1,0 +1,156 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import Container from '@/components/Container.astro'
+import SectionHeading from '@/components/SectionHeading.astro'
+import { site } from '@/data/site'
+
+const flow = [
+  { step: '1', title: 'Your client', body: 'An SDK or HTTP call with your APInex key over TLS.' },
+  { step: '2', title: 'APInex gateway', body: 'Authenticates the key, applies limits and routes the request to the selected model provider.' },
+  { step: '3', title: 'Model provider', body: 'Processes the prompt and returns the completion. Retention is governed by that provider and by your deployment.' },
+  { step: '4', title: 'Your application', body: 'Receives the response. Usage metadata is recorded for billing.' },
+]
+
+const controls = [
+  { title: 'Transport', body: 'TLS for all API and dashboard traffic. HSTS on the public site.' },
+  { title: 'Keys', body: 'Shown once, revocable immediately, metered per account. Separate keys per environment are the expected pattern.' },
+  { title: 'Content use', body: 'Prompts and completions are not used to train models. Logs are for operation and billing, not for advertising.' },
+  { title: 'Deployment choice', body: 'Self-hosted APInexGate keeps prompts inside your network. Hosted traffic reaches the provider you choose.' },
+  { title: 'Access', body: 'Dashboard sessions are individual. In self-hosted deployments, put the dashboard behind your identity provider.' },
+  { title: 'Disclosure', body: 'Report a suspected vulnerability through the contact form and we will respond with a triage plan.' },
+]
+
+const subprocessors = [
+  { name: 'Upstream model providers', purpose: 'Inference for the model you select', scope: 'Prompt and completion content' },
+  { name: 'Hosting and network', purpose: 'Serving the API and dashboard', scope: 'Request metadata, account data' },
+  { name: 'Payment processing', purpose: 'Cards and invoicing where applicable', scope: 'Billing contact and payment data' },
+]
+---
+<BaseLayout
+  title="Security and trust — how APInex handles your data"
+  description="Data flow, retention, subprocessors and disclosure for the APInex gateway — stated plainly, with private deployment as the answer for regulated workloads."
+  path="/security"
+  alternates={[
+    { locale: 'en', href: `${site.url}/security` },
+    { locale: 'de', href: `${site.url}/de/security` },
+    { locale: 'zh', href: `${site.url}/zh/security` },
+  ]}
+>
+  <section class="border-b border-line">
+    <Container width="wide" class="py-14 sm:py-16">
+      <p class="eyebrow">Security</p>
+      <h1 class="mt-3 max-w-3xl text-balance text-[2.2rem] font-semibold leading-[1.07] tracking-[-0.035em] text-fg sm:text-[2.9rem]">
+        Clear about what we control — and what we do not
+      </h1>
+      <p class="mt-5 max-w-2xl text-pretty text-[1rem] leading-relaxed text-muted">
+        A gateway sits between your application and a model provider, so an honest security page has
+        to describe both hops. Here is the data flow, what we log, and how to remove the hosted
+        hop entirely.
+      </p>
+    </Container>
+  </section>
+
+  <Container width="wide" class="py-14">
+    <section aria-labelledby="flow">
+      <h2 id="flow" class="text-[1.3rem] font-semibold tracking-[-0.025em] text-fg">Data flow</h2>
+      <div class="mt-6 grid gap-3 md:grid-cols-4">
+        {flow.map((item) => (
+          <div class="card-soft depth p-5">
+            <span class="money text-[0.72rem] text-brand-text">{item.step}</span>
+            <h3 class="mt-2 text-[0.92rem] font-medium text-fg">{item.title}</h3>
+            <p class="mt-1.5 text-[0.83rem] leading-relaxed text-muted">{item.body}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="mt-14" aria-labelledby="controls">
+      <SectionHeading eyebrow="Controls" title="What is in place on the hosted service" />
+      <div class="mt-7 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {controls.map((control) => (
+          <div class="card depth p-5">
+            <h3 class="text-[0.92rem] font-semibold text-fg">{control.title}</h3>
+            <p class="mt-2 text-[0.85rem] leading-relaxed text-muted">{control.body}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="mt-14 grid gap-10 lg:grid-cols-2" aria-labelledby="retention">
+      <div>
+        <h2 id="retention" class="text-[1.3rem] font-semibold tracking-[-0.025em] text-fg">Retention</h2>
+        <div class="mt-4 space-y-3 text-[0.9rem] leading-relaxed text-muted">
+          <p>
+            APInex keeps account data (email, keys, usage counters, balance) for as long as the
+            account exists, and billing records for the period required by tax law. Request content
+            is not stored as a transcript by the gateway.
+          </p>
+          <p>
+            Upstream providers may retain prompts under their own policies. If that is unacceptable,
+            use a provider with zero-retention terms, or deploy APInexGate yourself and contract the
+            provider directly.
+          </p>
+          <p>
+            Deleting an account removes the keys immediately; residual backups expire on the backup
+            rotation. Contractual retention periods for enterprise customers are set in the DPA.
+          </p>
+        </div>
+        <a href="/legal/dpa" class="mt-5 inline-block text-[0.85rem] text-brand-text hover:underline">Read the DPA template →</a>
+      </div>
+
+      <div>
+        <h2 class="text-[1.3rem] font-semibold tracking-[-0.025em] text-fg">Subprocessors</h2>
+        <div class="mt-4 overflow-hidden rounded-card border border-line">
+          <table class="w-full border-collapse text-left text-[0.82rem]">
+            <caption class="sr-only">Subprocessor categories</caption>
+            <thead>
+              <tr class="border-b border-line bg-surface-2/70 text-[0.64rem] uppercase tracking-[0.12em] text-faint">
+                <th scope="col" class="px-4 py-3 font-medium">Category</th>
+                <th scope="col" class="px-4 py-3 font-medium">Purpose</th>
+                <th scope="col" class="px-4 py-3 font-medium">Data</th>
+              </tr>
+            </thead>
+            <tbody>
+              {subprocessors.map((row) => (
+                <tr class="border-b border-line/70 last:border-0">
+                  <td class="px-4 py-3 text-fg">{row.name}</td>
+                  <td class="px-4 py-3 text-muted">{row.purpose}</td>
+                  <td class="px-4 py-3 text-muted">{row.scope}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-3 text-[0.75rem] leading-relaxed text-faint">
+          The named provider list for a specific engagement is provided in the procurement pack.
+        </p>
+      </div>
+    </section>
+
+    <section class="mt-14" aria-labelledby="disclosure">
+      <div class="card depth p-7">
+        <div class="grid gap-6 lg:grid-cols-[1.4fr_1fr] lg:items-center">
+          <div>
+            <h2 id="disclosure" class="text-[1.15rem] font-semibold text-fg">Responsible disclosure</h2>
+            <p class="mt-2 text-[0.88rem] leading-relaxed text-muted">
+              If you believe you found a vulnerability, contact us before publishing it. Include
+              reproduction steps and the affected endpoint. Do not test against other customers'
+              accounts, do not exfiltrate data, and give us time to ship a fix. We will confirm
+              receipt, keep you informed, and credit you if you want that.
+            </p>
+          </div>
+          <div class="flex flex-col gap-2">
+            <a href="/contact" class="btn btn-primary">Report a vulnerability</a>
+            <a href={site.repos.gate} target="_blank" rel="noreferrer noopener" class="btn btn-secondary">Audit the source</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <p class="mt-10 border-t border-line pt-5 text-[0.78rem] leading-relaxed text-faint">
+      This page describes the service as operated today and is not a substitute for the DPA or the
+      terms. Where a statement would require a certification we do not hold, we say so instead of
+      implying one.
+    </p>
+  </Container>
+</BaseLayout>

@@ -1,0 +1,22 @@
+# Täglicher Schema-Drift-Check: migrate --dry-run --json meldet Dateien, die
+# sich nach dem Einspielen geändert haben (Exit 1: Drift), oder wenn gar
+# nichts geht (Exit 2: Env/DB/SQL-Fehler). Erfolg ist still (nur Logzeile),
+# alles andere mailt Cron sofort per ALARM-Zeile; der Watchdog eskaliert
+# zeitversetzt über den ausbleibenden Heartbeat.
+# Installieren auf dem VPS:
+#
+#   sudo install -d -o 1000 -g 1000 -m 700 /var/lib/apinex/heartbeat
+#   sudo install -m 600 deploy/cron/apinex-migrate /etc/cron.d/apinex-migrate
+#   sudo install -m 644 deploy/logrotate/apinex /etc/logrotate.d/apinex
+#
+# MAILTO unten anpassen. Offene (aber unveränderte) Migrationen sind kein
+# Fehler — dafür gibt es die Gauge apinex_payments_schema_pending_migrations
+# plus Alert PaymentsSchemaSkew. Dieser Cron spielt nie etwas ein (--dry-run).
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+MAILTO=Herxxmann@protonmail.com
+
+# Cron mailt nur bei Ausgabe, nicht bei Exit-Code — darum landet der Report
+# immer im Log, aber nur bei Exit ungleich 0 zusätzlich auf stdout (Mail).
+# Der Heartbeat schreibt nur bei Exit 0 (kein Drift, ausführbar).
+0 5 * * * root cd /opt/apinex && OUT=$(docker compose -f docker-compose.yml -f deploy/docker-compose.db.yml -f deploy/docker-compose.payments.yml run --rm payments node scripts/migrate.mjs --dry-run --json 2>&1); CODE=$?; echo "$OUT" >> /var/log/apinex-migrate.log; if [ "$CODE" -ne 0 ]; then echo "ALARM: migrate --dry-run exit $CODE"; echo "$OUT"; else date +\%s > /var/lib/apinex/heartbeat/migrate; fi; exit $CODE

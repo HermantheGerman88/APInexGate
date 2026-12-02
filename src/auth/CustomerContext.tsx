@@ -9,6 +9,8 @@ type CustomerContextValue = {
 
 export const CustomerContext = createContext<CustomerContextValue | null>(null)
 
+export const AuthStateContext = createContext<{ authenticated: boolean } | null>(null)
+
 export function CustomerProvider({
   value,
   children,

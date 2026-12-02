@@ -1,0 +1,129 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import Container from '@/components/Container.astro'
+import SectionHeading from '@/components/SectionHeading.astro'
+import { catalogMeta, models } from '@/data/catalog'
+import { site, appLinks } from '@/data/site'
+
+const base = site.url
+
+const principles = [
+  {
+    title: '网关应该“无聊”',
+    body: '认证、路由、计量和 OpenAI 接口形态都是已解决的问题。我们的工作是在模型不断变化的同时，让这些保持“无聊”可靠。',
+  },
+  {
+    title: '没有锁定——包括我们自己',
+    body: '核心是 MIT 许可、可自托管。如果我们的托管不再是你的最优选择，你可以带着完好的部署离开。',
+  },
+  {
+    title: '数字来自源头',
+    body: '本站的价格、上下文窗口和能力都从公开模型目录端点生成。营销页面不应该与 API 脱节。',
+  },
+  {
+    title: '只说真实的话',
+    body: '不虚构认证、不借用徽标、不做正常运行时间表演。凡是需要合同背书的主张，我们指向合同本身。',
+  },
+]
+---
+<BaseLayout
+  title="关于我们 — APInex 为何存在"
+  description="APInex 是基于开源 APInexGate 项目的模型网关：一个 OpenAI 兼容端点接入前沿模型，免费额度诚实，没有锁定。"
+  path="/zh/about"
+  locale="zh"
+  alternates={[
+    { locale: 'en', href: `${base}/about` },
+    { locale: 'de', href: `${base}/de/about` },
+    { locale: 'zh', href: `${base}/zh/about` },
+  ]}
+>
+  <section class="border-b border-line">
+    <Container width="wide" class="py-14 sm:py-20">
+      <div class="grid gap-12 lg:grid-cols-[1.2fr_0.8fr] lg:items-start">
+        <div>
+          <p class="eyebrow">关于我们</p>
+          <h1 class="mt-3 text-balance text-[2.2rem] font-semibold leading-[1.06] tracking-[-0.035em] text-fg sm:text-[2.9rem]">
+            一个模型网关，而不是又一个模型
+          </h1>
+          <div class="mt-6 space-y-4 text-[0.98rem] leading-relaxed text-muted">
+            <p>
+              团队最终会把同一套 API 集成三四遍：每个供应商一次，各自的密钥、
+              错误格式和账单。然后某个模型变贵或变慢，集成工作又要重来一遍。
+            </p>
+            <p>
+              APInex 把它们收敛为一个端点。你保留已经在用的 SDK，按请求选择模型，
+              改变主意也不需要迁移工程。目录会在你做决定之前告诉你每个选择的成本。
+            </p>
+            <p>
+              网关本身是开源的。这是刻意为之：位于你和模型供应商之间的路由层
+              应该是可审查的；当你的数据不能离开内网时，你应该可以自己运行它。
+            </p>
+          </div>
+          <div class="mt-8 flex flex-wrap gap-3">
+            <a href={appLinks.register} class="btn btn-primary">免费开始</a>
+            <a href="/zh/enterprise" class="btn btn-secondary">企业部署</a>
+          </div>
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-2">
+          {[
+            { label: '目录中的模型', value: String(catalogMeta.count) },
+            { label: '免费组模型', value: String(catalogMeta.freeCount) },
+            { label: '供应商系列', value: '10' },
+            { label: '网关许可', value: 'MIT' },
+          ].map((stat) => (
+            <div class="card depth p-5">
+              <p class="text-[0.66rem] uppercase tracking-[0.14em] text-faint">{stat.label}</p>
+              <p class="money mt-1.5 text-[1.5rem] text-fg">{stat.value}</p>
+            </div>
+          ))}
+          <div class="card-soft depth p-5 sm:col-span-2">
+            <p class="text-[0.66rem] uppercase tracking-[0.14em] text-faint">目录来源</p>
+            <a href={catalogMeta.source} class="mt-1.5 block truncate font-mono text-[0.78rem] text-brand-text hover:underline">
+              {catalogMeta.source}
+            </a>
+            <p class="mt-2 text-[0.76rem] leading-relaxed text-faint">
+              快照 {catalogMeta.generatedAt.slice(0, 10)} · 构建时归一化 {models.length} 个模型。
+            </p>
+          </div>
+        </div>
+      </div>
+    </Container>
+  </section>
+
+  <Container width="wide" class="py-16">
+    <SectionHeading eyebrow="原则" title="我们反复回到的四条规则" />
+    <div class="mt-9 grid gap-4 md:grid-cols-2">
+      {principles.map((principle) => (
+        <div class="card depth p-6">
+          <h3 class="text-[1rem] font-semibold text-fg">{principle.title}</h3>
+          <p class="mt-2 text-[0.89rem] leading-relaxed text-muted">{principle.body}</p>
+        </div>
+      ))}
+    </div>
+  </Container>
+
+  <Container width="wide" class="pb-16">
+    <div class="grid gap-4 md:grid-cols-2">
+      <a href={site.repos.gate} target="_blank" rel="noreferrer noopener" class="card depth group p-6">
+        <p class="text-[0.66rem] uppercase tracking-[0.14em] text-faint">网关</p>
+        <p class="mt-2 font-mono text-[0.95rem] text-fg group-hover:text-brand-text">Apinex-AI/APInexGate</p>
+        <p class="mt-2 text-[0.86rem] leading-relaxed text-muted">
+          Fastify、SQLite、MIT。托管 API 背后的服务。
+        </p>
+      </a>
+      <a href={site.repos.newApi} target="_blank" rel="noreferrer noopener" class="card depth group p-6">
+        <p class="text-[0.66rem] uppercase tracking-[0.14em] text-faint">上游</p>
+        <p class="mt-2 font-mono text-[0.95rem] text-fg group-hover:text-brand-text">QuantumNous/new-api</p>
+        <p class="mt-2 text-[0.86rem] leading-relaxed text-muted">
+          APInexGate 所基于的 AGPL-3.0 多协议网关。
+        </p>
+      </a>
+    </div>
+
+    <div class="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
+      <p class="text-[0.86rem] text-muted">有问题、采购需求，或要报告缺陷？</p>
+      <a href="/zh/contact" class="btn btn-secondary">联系我们</a>
+    </div>
+  </Container>
+</BaseLayout>

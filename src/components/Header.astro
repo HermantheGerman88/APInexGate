@@ -1,0 +1,139 @@
+---
+import Logo from './Logo.astro'
+import Container from './Container.astro'
+import LanguageSwitcher from './LanguageSwitcher.astro'
+import ThemeSwitcher from './ThemeSwitcher.astro'
+import type { Locale, LocaleTarget } from '@/i18n/config'
+import { localizePath, localizeLink } from '@/i18n/config'
+import { appLinks, site } from '@/data/site'
+import { en } from '@/i18n/en'
+import { de } from '@/i18n/de'
+import { zh } from '@/i18n/zh'
+
+interface Props {
+  locale?: Locale
+  translations?: LocaleTarget[]
+}
+
+const { locale = 'en', translations = [] } = Astro.props
+const t = { en, de, zh }[locale].header
+const home = localizePath(locale, '/')
+
+const path = Astro.url.pathname
+const isActive = (href: string) => (href === home ? path === href : path.startsWith(href))
+---
+<header class="sticky top-0 z-50 border-b border-line bg-bg/85 backdrop-blur-xl">
+  <a
+    href="#main"
+    class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-brand focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-on-brand"
+  >
+    {t.skipToContent}
+  </a>
+  <Container width="wide" class="flex h-16 items-center justify-between gap-4">
+    <Logo href={home} />
+
+    <nav class="hidden items-center gap-0.5 lg:flex" aria-label="Primary">
+      {t.nav.map((item) => {
+        const href = localizeLink(locale, item.href)
+        return (
+          <a
+            href={href}
+            class="nav-link"
+            aria-current={isActive(href) ? 'page' : undefined}
+          >
+            {item.label}
+          </a>
+        )
+      })}
+      <a
+        href={site.repos.gate}
+        class="nav-link"
+        target="_blank"
+        rel="noreferrer noopener"
+        aria-label={t.githubLabel}
+      >
+        GitHub
+      </a>
+    </nav>
+
+    <div class="hidden items-center gap-3 lg:flex">
+      <ThemeSwitcher />
+      <LanguageSwitcher locale={locale} targets={translations} />
+      <a href={appLinks.login} class="btn btn-ghost">{t.login}</a>
+      <a href={appLinks.register} class="btn btn-primary">{t.startFree}</a>
+    </div>
+
+    <button
+      type="button"
+      class="grid size-10 place-items-center rounded-control border border-line-strong text-fg lg:hidden"
+      aria-label={t.openMenu}
+      aria-expanded="false"
+      aria-controls="mobile-nav"
+      data-nav-toggle
+      data-label-open={t.openMenu}
+      data-label-close={t.closeMenu}
+    >
+      <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round" />
+      </svg>
+    </button>
+  </Container>
+
+  <div id="mobile-nav" hidden class="border-t border-line bg-bg lg:hidden">
+    <Container class="flex flex-col gap-1 py-4">
+      {t.nav.map((item) => {
+        const href = localizeLink(locale, item.href)
+        return (
+          <a
+            href={href}
+            class="rounded-control px-3 py-2.5 text-[0.95rem] text-muted hover:bg-(--hover) hover:text-fg"
+            aria-current={isActive(href) ? 'page' : undefined}
+          >
+            {item.label}
+          </a>
+        )
+      })}
+      <a
+        href={site.repos.gate}
+        target="_blank"
+        rel="noreferrer noopener"
+        class="rounded-control px-3 py-2.5 text-[0.95rem] text-muted hover:bg-(--hover) hover:text-fg"
+      >
+        GitHub
+      </a>
+      <div class="mt-3 flex items-center justify-between gap-2">
+        <LanguageSwitcher locale={locale} targets={translations} />
+        <ThemeSwitcher />
+      </div>
+      <div class="mt-3 flex gap-2">
+        <a href={appLinks.login} class="btn btn-secondary flex-1">{t.login}</a>
+        <a href={appLinks.register} class="btn btn-primary flex-1">{t.startFree}</a>
+      </div>
+    </Container>
+  </div>
+</header>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>('[data-nav-toggle]')
+  const panel = document.getElementById('mobile-nav')
+
+  if (toggle && panel) {
+    const labelOpen = toggle.dataset.labelOpen ?? 'Open menu'
+    const labelClose = toggle.dataset.labelClose ?? 'Close menu'
+    const setOpen = (open: boolean) => {
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false')
+      toggle.setAttribute('aria-label', open ? labelClose : labelOpen)
+      panel.hidden = !open
+    }
+    toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'))
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+        setOpen(false)
+        toggle.focus()
+      }
+    })
+    for (const link of panel.querySelectorAll('a')) {
+      link.addEventListener('click', () => setOpen(false))
+    }
+  }
+</script>

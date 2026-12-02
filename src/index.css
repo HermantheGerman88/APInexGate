@@ -48,6 +48,14 @@
   --danger-soft: rgba(239, 92, 92, 0.12);
   --warning: #e8b339;
   --info: #5b9fd4;
+  /* Status palette — shared by Status.css and ModelPreview.css. */
+  --status-up: #10b981;
+  --status-load: #f59e0b;
+  --status-partial: #fbbf24;
+  --status-down: #f87171;
+  --status-down-glow: rgba(248, 113, 113, 0.4);
+  --status-bar-idle: rgba(255, 255, 255, 0.1);
+  --status-none: rgba(255, 255, 255, 0.08);
   /* Provider tints — soft, readable on dark UI */
   --prov-free: #b388ff;
   --prov-free-soft: rgba(179, 136, 255, 0.14);

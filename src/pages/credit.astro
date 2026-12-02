@@ -1,0 +1,70 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import Container from '@/components/Container.astro'
+import BuyCreditForm from '@/components/BuyCreditForm'
+import { site, appLinks } from '@/data/site'
+---
+<BaseLayout
+  title="Buy credit — prepaid balance for the APInex API"
+  description="Top up your APInex prepaid balance by card or crypto. Credit is booked to the account with the email you enter, and is usable as soon as the provider confirms the payment."
+  path="/credit"
+  alternates={[
+    { locale: 'en', href: `${site.url}/credit` },
+    { locale: 'de', href: `${site.url}/de/credit` },
+    { locale: 'zh', href: `${site.url}/zh/credit` },
+  ]}
+>
+  <section class="border-b border-line">
+    <Container width="wide" class="py-12 sm:py-14">
+      <p class="eyebrow">Credit</p>
+      <h1 class="mt-3 max-w-2xl text-balance text-[2.1rem] font-semibold leading-[1.08] tracking-[-0.035em] text-fg sm:text-[2.6rem]">
+        Add prepaid credit
+      </h1>
+      <p class="mt-4 max-w-xl text-pretty text-[0.96rem] leading-relaxed text-muted">
+        Pay by card or crypto. The balance is on the account as soon as the provider confirms the
+        payment — no subscription, no minimum term, and no card data on our servers.
+      </p>
+      <p class="mt-3 text-[0.78rem] text-faint">Billed in EUR · 5 to 500 € per top-up</p>
+    </Container>
+  </section>
+
+  <Container width="wide" class="py-10">
+    <div class="grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+      <BuyCreditForm client:load locale="en" />
+
+      <aside class="flex flex-col gap-4">
+        <div class="card-soft depth p-5">
+          <h2 class="text-[0.9rem] font-semibold text-fg">How it works</h2>
+          <ol class="mt-3 flex flex-col gap-3 text-[0.84rem] leading-relaxed text-muted">
+            <li>
+              <span class="font-medium text-fg">1. Amount and email.</span> Use the address of your
+              APInex account — the credit is booked there.
+            </li>
+            <li>
+              <span class="font-medium text-fg">2. Pay.</span> You are redirected to Stripe (card) or
+              NOWPayments (crypto).
+            </li>
+            <li>
+              <span class="font-medium text-fg">3. Back here.</span> This page confirms as soon as the
+              provider reports the payment; the balance shows in the dashboard.
+            </li>
+          </ol>
+        </div>
+
+        <div class="card-soft depth p-5">
+          <h2 class="text-[0.9rem] font-semibold text-fg">Already have an account?</h2>
+          <p class="mt-1.5 text-[0.84rem] leading-relaxed text-muted">
+            Keys, usage and the current balance live in the dashboard.
+          </p>
+          <a href={appLinks.login} class="btn btn-secondary btn-sm mt-3 w-full">Open dashboard</a>
+        </div>
+
+        <p class="text-[0.74rem] leading-relaxed text-faint">
+          By continuing you accept the
+          <a href="/legal/terms" class="underline hover:text-muted">terms</a> and the
+          <a href="/legal/privacy" class="underline hover:text-muted">privacy policy</a>.
+        </p>
+      </aside>
+    </div>
+  </Container>
+</BaseLayout>

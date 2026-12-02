@@ -44,12 +44,12 @@ export function UserAuth(props: UserAuthProps) {
   const [activeReferralCode, setActiveReferralCode] = useState<string | null>(() => getStoredReferralCode())
 
   async function refresh() {
-    const data = await userApi.me()
+    const data = await userApi.session()
     setUser(data.user)
   }
 
   useEffect(() => {
-    userApi.me().then((data) => setUser(data.user)).catch(() => setUser(null)).finally(() => setLoading(false))
+    userApi.session().then((data) => setUser(data.user)).catch(() => setUser(null)).finally(() => setLoading(false))
   }, [])
 
   useEffect(() => {

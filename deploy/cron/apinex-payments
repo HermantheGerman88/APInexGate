@@ -1,0 +1,61 @@
+# Cron-Jobs für den Payments-Stack: Ledger-Check meldet offene Erstattungen,
+# das Deferred-Cleanup schließt alte verwaiste Zeilen (als 'abandoned', nie
+# gelöscht), der Dispute-Wächter meldet neue Chargebacks sofort und offene
+# Disputes mit Frist einmal täglich. Installieren auf dem VPS (Compose-Stack liegt unter /opt/apinex):
+#
+#   sudo install -d -o 1000 -g 1000 -m 700 /var/lib/apinex
+#   sudo install -d -o 1000 -g 1000 -m 700 /var/lib/apinex/heartbeat
+#   sudo install -m 600 deploy/cron/apinex-payments /etc/cron.d/apinex-payments
+#   sudo install -m 644 deploy/logrotate/apinex /etc/logrotate.d/apinex
+#
+# Das Image läuft als uid 1000 (`node`): /var/lib/apinex und heartbeat müssen
+# ihm gehören, sonst kann ledger-check seinen Zustand nicht schreiben und der
+# Watchdog die Heartbeats nicht lesen (beide laufen im Container).
+#
+# MAILTO unten anpassen; danach einen Testlauf von Hand (siehe PAYMENTS.md §6b).
+# --include-unmapped bleibt bewusst aus: Zeilen ohne Order nur von Hand
+# schließen, eine verspätete Zahlung könnte sie noch einlösen.
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+MAILTO=Herxxmann@protonmail.com
+
+# Ledger-Check alle 15 Minuten: meldet u. a. Erstattungen, die seit
+# --deferred-days (Default 3) auf eine Zahlung warten. Exit 1 -> Cron-Mail.
+# Cron mailt nur bei Ausgabe, nicht bei Exit-Code: Darum landet der Report
+# immer im Log, aber nur bei Exit ungleich 0 zusaetzlich auf stdout (Mail) —
+# dasselbe Muster wie in apinex-migrate. Ohne Re-Emit kaeme nie eine Mail an,
+# weil >> alles schluckt.
+*/15 * * * * root cd /opt/apinex && OUT=$(docker compose -f docker-compose.yml -f deploy/docker-compose.db.yml -f deploy/docker-compose.payments.yml run --rm -v /var/lib/apinex:/state payments node scripts/ledger-check.mjs --state /state/ledger-check.json 2>&1); CODE=$?; echo "$OUT" >> /var/log/apinex-ledger.log; if [ "$CODE" -ne 0 ]; then echo "ALARM: ledger-check exit $CODE"; echo "$OUT"; else date +\%s > /var/lib/apinex/heartbeat/ledger; fi; exit $CODE
+
+# Deferred-Cleanup einmal täglich: schließt Vormerkungen älter als 7 Tage,
+# deren Order expired/failed ist. Schreibt nur, löscht nichts.
+30 4 * * * root cd /opt/apinex && OUT=$(docker compose -f docker-compose.yml -f deploy/docker-compose.db.yml -f deploy/docker-compose.payments.yml run --rm payments node scripts/deferred-refunds.mjs close --days 7 2>&1); CODE=$?; echo "$OUT" >> /var/log/apinex-deferred.log; if [ "$CODE" -ne 0 ]; then echo "ALARM: deferred-refunds exit $CODE"; echo "$OUT"; else date +\%s > /var/lib/apinex/heartbeat/deferred; fi; exit $CODE
+
+# Dispute-Wächter alle 15 Minuten: nur frische Abbuchungen (sofort-Mail bei
+# neuem Dispute — die Frist läuft ab Buchung). Schreibt wie alle Jobs einen
+# Erfolgs-Stempel, den der Watchdog mitprüft (45-Minuten-Fenster).
+*/15 * * * * root cd /opt/apinex && OUT=$(docker compose -f docker-compose.yml -f deploy/docker-compose.db.yml -f deploy/docker-compose.payments.yml run --rm payments node scripts/dispute-watch.mjs --new-only --since-minutes 20 2>&1); CODE=$?; echo "$OUT" >> /var/log/apinex-disputes.log; if [ "$CODE" -ne 0 ]; then echo "ALARM: dispute-watch exit $CODE"; echo "$OUT"; else date +\%s > /var/lib/apinex/heartbeat/disputes; fi; exit $CODE
+
+# Dispute-Tagesblick einmal täglich: offene Disputes mit Frist (Exit 1 ->
+# Cron-Mail), verlorene nur zur Info. Liest nur, bucht nichts.
+45 4 * * * root cd /opt/apinex && OUT=$(docker compose -f docker-compose.yml -f deploy/docker-compose.db.yml -f deploy/docker-compose.payments.yml run --rm payments node scripts/dispute-watch.mjs 2>&1); CODE=$?; echo "$OUT" >> /var/log/apinex-disputes.log; if [ "$CODE" -ne 0 ]; then echo "ALARM: dispute-watch exit $CODE"; echo "$OUT"; else date +\%s > /var/lib/apinex/heartbeat/disputes; fi; exit $CODE
+
+# Provider-Abgleich einmal täglich (7-Tage-Fenster): paid ohne Topup, Refund
+# ohne Buchung und Pending ohne Provider-Objekt landen im Report (letzteres
+# als Hinweis ohne Alarm). Exit 1 nur bei echten Befunden -> Cron-Mail.
+# --limit muss das Wochenvolumen abdecken, sonst erscheinen bezahlte Orders
+# fälschlich als local_only (der Report weist darauf hin).
+20 4 * * * root cd /opt/apinex && OUT=$(docker compose -f docker-compose.yml -f deploy/docker-compose.db.yml -f deploy/docker-compose.payments.yml run --rm payments node scripts/provider-reconcile.mjs --since-days 7 2>&1); CODE=$?; echo "$OUT" >> /var/log/apinex-reconcile.log; if [ "$CODE" -ne 0 ]; then echo "ALARM: provider-reconcile exit $CODE"; echo "$OUT"; else date +\%s > /var/lib/apinex/heartbeat/reconcile; fi; exit $CODE
+
+# Dead-man für alle Jobs: prüft nur die last_success-Zeitstempel. Jede Zeile
+# schreibt `date +%s` (überschreibt) — läuft nur bei Exit 0, Stillstand oder Dauerfehler
+# Plus Plattenwächter (statfs über /host-state und /var/log, Warnschwelle 85 %):
+# volle Platte stoppt Postgres kommentarlos, also alarmiert der Watchdog vorher.
+# Der /var/log-Mount gehört dazu — ohne ihn meldet der Watchdog `not covered`
+# mit Exit 1 (ein vergessener Mount darf nie still durchgehen).
+# lassen den Stempel altern. Fängt stille Ausfälle (toter Cron-Daemon,
+# gelöschte Crontab, hängender Job); normale Fehler mailt Cron bereits über
+# stderr der Jobs selbst, Dauerfehler eskalieren hier zeitversetzt. Erfolg ist
+# still (keine Mail alle 30 Minuten), Stillstand mailt die fälligen Zeilen.
+# Liest den Host-State über ein Read-only-Mount.
+*/30 * * * * root cd /opt/apinex && OUT=$(docker compose -f docker-compose.yml -f deploy/docker-compose.db.yml -f deploy/docker-compose.payments.yml run --rm -v /var/lib/apinex:/host-state:ro -v /var/log:/var/log:ro payments node scripts/cron-watchdog.mjs 2>&1); CODE=$?; echo "$OUT" >> /var/log/apinex-watchdog.log; if [ "$CODE" -ne 0 ]; then echo "ALARM: cron-watchdog exit $CODE"; echo "$OUT"; else date +\%s > /var/lib/apinex/heartbeat/watchdog; fi; exit $CODE

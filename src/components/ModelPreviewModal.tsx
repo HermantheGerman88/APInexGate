@@ -2,8 +2,6 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ProviderIcon } from './ProviderIcon'
 import { apiBase } from '../lib/brand'
-import '../pages/Landing.css'
-import '../pages/Status.css'
 import './ModelPreview.css'
 
 const EXAMPLE_PROMPT = 'Explain the difference between concurrency and parallelism.'
@@ -197,7 +195,7 @@ function ChatBody({ model, onCopy }: { model: ChatModel; onCopy: (text: string) 
   }
 
   return (
-    <div className="mp-body mp-body-chat">
+    <div className="mp-body">
       {/* 1. Live Status & 7-Day Uptime Bar for this model */}
       <section className="mp-status-container" aria-label="Model Operational Status">
         {statusModel ? (
