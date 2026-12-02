@@ -1,8 +1,8 @@
 # VPS-Deploy (Kurzfassung)
 
 > **Status 02.12.2026:** Der Staging-Container der Site wurde auf `130.61.241.203`
-> gebaut und gestartet: Checkout `a3c1e3b`, Image aus `f9f976c`
-> (danach nur Doku), `apinex-site-1` healthy auf
+> gebaut und gestartet: Image aus `f9f976c`
+> (Checkout `main`, danach nur Doku/Tests), `apinex-site-1` healthy auf
 > `127.0.0.1:8080`, Smoke **43/43**. Port 8080 ist extern zu; Caddy `:80`
 > proxyt weiterhin die bestehende Assistant-App, `apinex.bond` läuft über
 > Cloudflare. Details: `DEPLOY-READY.md`.
