@@ -4,7 +4,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { DEFAULT_ENV_FILE, provisionSvix, renderEnvFile } from '../scripts/svix-provision.mjs'
+import { DEFAULT_ENV_FILE, keyFromText, provisionSvix, renderEnvFile } from '../scripts/svix-provision.mjs'
 
 const KEY = 'testsk_provision_stub_eu'
 const SERVER = 'https://api.eu.svix.test'
@@ -188,6 +188,13 @@ test('a key echoed inside a JSON error detail is redacted too', async () => {
       return true
     },
   )
+})
+
+test('the key file accepts development, production and Key: labels', () => {
+  assert.equal(keyFromText('SVIX_API_KEY=testsk_dev'), 'testsk_dev')
+  assert.equal(keyFromText('SVIX_PROD_API_KEY=sk_live'), 'sk_live')
+  assert.equal(keyFromText('Key: sk_label'), 'sk_label')
+  assert.equal(keyFromText('no key here'), '')
 })
 
 test('the default env file is anchored at the repository root', () => {

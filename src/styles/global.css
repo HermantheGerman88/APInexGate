@@ -6,10 +6,10 @@
   by a single mint green. `brand` is the fill colour (buttons, glows, bars);
   text on dark uses `brand-text`, which passes AA.
 
-  Three runtime themes (see the [data-theme] blocks below): `apinex` is the
-  default dark look, `github-dark` follows the GitHub dark palette, and
-  `github-light` follows the GitHub light palette. Colours below are indirections
-  to per-theme variables so switching needs no rebuild and no extra CSS.
+  Six runtime themes (see the [data-theme] blocks below): `apinex` is the
+  default dark look, `github-dark`/`github-light` follow GitHub, and
+  `orbita`/`dracula`/`solar` are the extra palettes. Colours below are
+  indirections to per-theme variables so switching needs no rebuild.
 */
 @theme {
   --font-sans: 'Jost Variable', 'Jost', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -35,19 +35,13 @@
   --color-danger-fill: var(--danger-fill);
   --color-info: var(--info);
 
-  --color-syn-kw: #c79bff;
-  --color-syn-str: #f4bd5a;
-  --color-syn-num: #ff9e7a;
-  --color-syn-fn: #7cc4ff;
-  --color-syn-com: #6f8682;
-
   --radius-control: 12px;
   --radius-control-lg: 14px;
   --radius-card: 22px;
   --radius-card-sm: 16px;
   --radius-window: 18px;
 
-  --shadow-float: 0 24px 70px -20px rgb(0 0 0 / 0.75);
+  --shadow-float: 0 24px 70px -20px rgb(0 0 0 / 0.35);
   --shadow-glow: 0 0 0 1px color-mix(in srgb, var(--brand) 35%, transparent), 0 10px 40px -8px color-mix(in srgb, var(--brand) 45%, transparent);
   --shadow-cta: 0 0 0 1px rgb(255 255 255 / 0.12), 0 18px 50px -12px color-mix(in srgb, var(--brand) 35%, transparent);
 
@@ -138,7 +132,7 @@
   --line-strong: rgb(240 246 252 / 0.18);
   --fg: #f0f6fc;
   --muted: #9198a1;
-  --faint: #7d8590;
+  --faint: #8b949e;
   --brand: #238636;
   --brand-deep: #1f6feb;
   --brand-text: #4493f8;
@@ -170,7 +164,7 @@
   --line-strong: #b6c0cb;
   --fg: #1f2328;
   --muted: #59636e;
-  --faint: #6e7781;
+  --faint: #59636e;
   --brand: #1f883d;
   --brand-deep: #1a7f37;
   --brand-text: #0969da;
@@ -203,7 +197,7 @@
   --line-strong: rgb(160 190 255 / 0.2);
   --fg: #eef2ff;
   --muted: #a3aec9;
-  --faint: #7d89a8;
+  --faint: #94a0bd;
   --brand: #7c5cff;
   --brand-deep: #4c3bb3;
   --brand-text: #b3a5ff;
@@ -236,7 +230,7 @@
   --line-strong: rgb(248 248 242 / 0.2);
   --fg: #f8f8f2;
   --muted: #b8b9c8;
-  --faint: #8f91a8;
+  --faint: #b0b2c7;
   --brand: #ff79c6;
   --brand-deep: #bd93f9;
   --brand-text: #ff92d0;
@@ -269,7 +263,7 @@
   --line-strong: #c2b99e;
   --fg: #073642;
   --muted: #586e75;
-  --faint: #586e75;
+  --faint: #4f646b;
   --brand: #b58900;
   --brand-deep: #cb4b16;
   --brand-text: #8a6500;
@@ -437,7 +431,7 @@
   }
   .btn-secondary {
     border: 1px solid var(--color-line-strong);
-    background: rgb(255 255 255 / 0.03);
+    background: color-mix(in srgb, var(--fg) 4%, transparent);
     color: var(--color-fg);
   }
   .btn-secondary:hover {
@@ -661,7 +655,7 @@
 .doc-prose th {
   color: var(--color-fg);
   font-weight: 600;
-  background: rgb(190 255 230 / 0.03);
+  background: color-mix(in srgb, var(--brand) 4%, transparent);
 }
 .doc-prose img {
   border-radius: var(--radius-card-sm);

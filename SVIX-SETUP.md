@@ -10,10 +10,12 @@ wenn Svix fehlschlägt).
 
 > **Production ist noch nicht eingerichtet.** Es gibt aktuell nur die
 > Development-App mit Test-Key (`testsk_…`, EU). Für Production braucht es
-> einen separaten `SVIX_PROD_API_KEY` und dort dieselbe App plus die fünf
-> Event-Typen; Svix kopiert sie nicht zwischen Environments. Ohne diesen Key
-> bleiben Kunden-Webhooks bewusst aus. Der Svix-Dashboard-Tab ist eingeloggt,
-> zeigt aber `Viewing Test Data` / Development.
+> einen separaten `sk_…`-Key (Label in der privaten Key-Datei:
+> `SVIX_PROD_API_KEY`; die Container-Variable bleibt `SVIX_API_KEY`) und dort
+> dieselbe App plus die fünf Event-Typen; Svix kopiert sie nicht zwischen
+> Environments. Ohne diesen Key bleiben Kunden-Webhooks bewusst aus. Der
+> Svix-Dashboard-Tab ist eingeloggt, zeigt aber `Viewing Test Data` /
+> Development.
 
 Bereits eingerichtet und serverseitig geprüft:
 
@@ -26,9 +28,11 @@ Bereits eingerichtet und serverseitig geprüft:
 - **Region:** `https://api.eu.svix.com`. Ein Key aus einer anderen Region
   antwortet hier `401/403`; dann `SVIX_SERVER_URL` passend setzen.
 - **VPS:** `deploy/.env.svix` ist gitignored und liegt daher **nicht** im
-  VPS-Klon. Für einen Payments-Deploy die Datei separat auf den VPS kopieren
-  (`scp deploy/.env.svix ubuntu@host:/home/ubuntu/apinex/deploy/`), sonst
-  startet der Service ohne Webhooks (Key leer = Feature aus).
+  VPS-Klon. Für einen Payments-Deploy die **Production**-Datei
+  `deploy/.env.svix.prod` als `deploy/.env.svix` auf den VPS kopieren:
+  (`scp deploy/.env.svix.prod ubuntu@host:/home/ubuntu/apinex/deploy/.env.svix`).
+  Nie die lokale Development-Datei nehmen; sonst startet der Service mit dem
+  Test-Key (oder ohne Webhooks, wenn der Key leer ist).
 
 Der API-Key liegt **außerhalb des Repos** in der privaten Schlüsseldatei
 (hier: `OneDrive/Dokumente/svix.md`). Er wird nie in Chat, Log, Screenshot oder
@@ -42,9 +46,11 @@ Laufzeitwerte für den Container.
 3. Region EU bestätigen (`https://api.eu.svix.com`).
 
 Das Dashboard ist für die Einrichtung **nicht nötig** — das Skript macht
-dieselben Schritte über die offizielle API und ist wiederholbar. Im Browser
-angemeldet sieht man unter **Applications → APInexGate → Recent Messages**
-die Test-Nachricht.
+dieselben Schritte über die offizielle API und ist wiederholbar. Die
+Test-Nachricht ist unter **Applications → APInexGate → Recent Messages** nur
+sichtbar, wenn Dashboard-Account und Region zum API-Key passen; die hier
+eingeloggte Ansicht (`Viewing Test Data`, `My App`) passt nicht. Die API ist
+die maßgebliche Quelle.
 
 ## 2. API-Key (pro Environment)
 
@@ -188,6 +194,7 @@ SVIX_SERVER_URL='https://api.eu.svix.com' \
 node payments/scripts/svix-provision.mjs --key-file "/pfad/zu/svix.md" --json
 
 # Letzte Nachrichten der App (Key aus der Datei, nie als Argument)
+SVIX_APP_ID="$(sed -n 's/^SVIX_APP_ID=//p' deploy/.env.svix)" \
 node -e '
 const fs=require("fs");
 const raw=fs.readFileSync(process.argv[1],"utf8");

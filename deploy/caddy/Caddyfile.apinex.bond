@@ -1,21 +1,18 @@
-# Payments-Referenz für den apinex.bond-Hostblock — NICHT als ganze Datei
-# über /etc/caddy/Caddyfile kopieren. Der öffentliche Cutover inklusive
-# :80-Catch-all, TLS und Origin CA steht in Caddyfile.cutover.example.
-# Diesen Hostblock nur mergen, wenn der Payments-Service läuft; ohne
-# /api/payments/* landet alles auf Port 8080 und /api/payments/health
-# antwortet 404 statt 200.
+# Payments-Handle für den bestehenden apinex.bond-Hostblock.
+# NUR diesen Block innerhalb von `apinex.bond, www.apinex.bond { ... }`
+# einfügen — nicht als ganze Datei kopieren und keinen zweiten Site-Block
+# anlegen. Der vollständige öffentliche Cutover inklusive :80-Catch-all,
+# TLS und Origin CA steht in Caddyfile.cutover.example.
+# Ohne /api/payments/* landet alles auf Port 8080 und
+# /api/payments/health antwortet 404 statt 200.
 # Prüfung der geladenen (nicht nur dieser) Config: deploy/caddy/README.md.
 # Quelle der Regel: PAYMENTS.md §3.
-apinex.bond, www.apinex.bond {
-    handle /api/payments/* {
-        reverse_proxy 127.0.0.1:8090 {
-            # Overwrite, do not append: a client-supplied X-Forwarded-For must
-            # never become the rate-limit key.
-            header_up X-Forwarded-For {remote_host}
-            header_up X-Real-IP {remote_host}
-        }
-    }
-    handle {
-        reverse_proxy 127.0.0.1:8080
+
+handle /api/payments/* {
+    reverse_proxy 127.0.0.1:8090 {
+        # Overwrite, do not append: a client-supplied X-Forwarded-For must
+        # never become the rate-limit key.
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Real-IP {remote_host}
     }
 }

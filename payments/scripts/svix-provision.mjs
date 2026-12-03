@@ -316,7 +316,10 @@ export function readEventTypes(jsonText) {
 }
 
 export function keyFromText(text) {
-  const patterns = [/^\s*SVIX_API_KEY\s*=\s*["']?([^\s"']+)/m, /^\s*Key:\s*["']?([^\s"']+)/m]
+  const patterns = [
+    /^\s*SVIX_(?:PROD_)?API_KEY\s*=\s*["']?([^\s"']+)/m,
+    /^\s*Key:\s*["']?([^\s"']+)/m,
+  ]
   for (const pattern of patterns) {
     const match = String(text || '').match(pattern)
     if (match) return match[1].trim()

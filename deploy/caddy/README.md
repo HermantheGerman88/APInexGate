@@ -5,8 +5,9 @@
 > nginx (`deploy/nginx.conf`) und leitet `/api/payments/*` bereits an den
 > Payments-Service weiter — die Caddy-Route dient hier nur als Referenz.
 
-Ergänzt `Caddyfile.apinex.bond` (die Referenz für `apinex.bond`) und
-`PAYMENTS.md` §3. Alle Befehle laufen aus dem Repo-Root auf dem VPS, sofern
+Der Payments-Handle steht als Einfüge-Snippet in `Caddyfile.apinex.bond`;
+der vollständige öffentliche Cutover steht in `Caddyfile.cutover.example`.
+Ergänzt `PAYMENTS.md` §3. Alle Befehle laufen aus dem Repo-Root auf dem VPS, sofern
 nicht anders angegeben. Diese Seite existiert wegen eines Symptoms, das schon
 aufgetreten ist:
 
@@ -175,14 +176,13 @@ oder auf einem frischen Host ohne eigene Blöcke.
 ```sh
 sudo cp -a /etc/caddy/Caddyfile /etc/caddy/Caddyfile.bak-$(date +%F-%H%M%S)
 ls -l /etc/caddy/Caddyfile          # Owner/Modus erhalten (oft root:caddy 0640)
-sudo diff -u deploy/caddy/Caddyfile.apinex.bond /etc/caddy/Caddyfile
+grep -n '/api/payments/' /etc/caddy/Caddyfile   # muss den Handle zeigen
 sudoedit /etc/caddy/Caddyfile
 ```
 
-Der Block steht in `deploy/caddy/Caddyfile.apinex.bond` — das ist die Datei,
-die auf den VPS kopiert wird; `PAYMENTS.md` §3 zeigt denselben Block zur
-Erklärung. Beide müssen gleich bleiben, und der Diff unten läuft gegen die
-Caddyfile, nicht gegen den Ausschnitt in §3. Er gehört in den
+Der Block steht als Snippet in `deploy/caddy/Caddyfile.apinex.bond`;
+`PAYMENTS.md` §3 zeigt denselben Block zur Erklärung. Nur den `handle`-Block
+kopieren, nicht die Datei als Ganzes. Er gehört in den
 `apinex.bond, www.apinex.bond`-Block, **auf derselben Ebene** wie eine
 vorhandene `/api/*`-Regel.
 

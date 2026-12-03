@@ -17,10 +17,11 @@
 
 **Öffentlich bleibt `apinex.bond` vorerst bei Cloudflare** (HTTP 200, nicht von
 diesem Container). Auf dem VPS hört Caddy auf `:80` und proxyt ausschließlich
-auf `127.0.0.1:3390` (bestehende Assistant-App). Die Vorlage
-`deploy/caddy/Caddyfile.apinex.bond` (Ziel `127.0.0.1:8080`) wurde **nicht**
+auf `127.0.0.1:3390` (bestehende Assistant-App). Die Cutover-Vorlage
+`deploy/caddy/Caddyfile.cutover.example` (Ziel `127.0.0.1:8080`) wurde **nicht**
 aktiviert, um die bestehende App nicht zu verdrängen; die Domain zeigt nicht
-auf diese IP. Für eine öffentliche VPS-Auslieferung: DNS/Cloudflare-Origin auf
+auf diese IP. `deploy/caddy/Caddyfile.apinex.bond` ist nur noch der
+Payments-Handle als Einfüge-Snippet. Für eine öffentliche VPS-Auslieferung: DNS/Cloudflare-Origin auf
 den VPS zeigen, Port 80/443 in der Oracle-Security-List öffnen und den
 Caddy-Site-Block aktivieren.
 
