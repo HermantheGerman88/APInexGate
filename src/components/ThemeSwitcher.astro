@@ -17,34 +17,57 @@ const options = [
   { value: 'apinex', short: t.shortApinex, name: t.apinex },
   { value: 'github-dark', short: t.shortDark, name: t.githubDark },
   { value: 'github-light', short: t.shortLight, name: t.githubLight },
+  { value: 'orbita', short: t.shortOrbita, name: t.orbita },
+  { value: 'dracula', short: t.shortDracula, name: t.dracula },
+  { value: 'solar', short: t.shortSolar, name: t.solar },
 ]
 ---
-<div class={`flex items-center gap-0.5 ${className}`} role="group" aria-label={t.label}>
-  {options.map((option) => (
-    <button
-      type="button"
-      data-theme-value={option.value}
-      title={option.name}
-      aria-label={option.name}
-      aria-pressed={option.value === 'apinex' ? 'true' : 'false'}
-      class="rounded-full px-2.5 py-1 text-[0.75rem] text-muted transition-colors hover:text-fg aria-pressed:bg-(--hover) aria-pressed:font-medium aria-pressed:text-fg"
-    >
-      {option.short}
-    </button>
-  ))}
-</div>
+<details class={`relative ${className}`} data-theme-menu data-theme-label={t.label}>
+  <summary
+    class="flex cursor-pointer list-none items-center gap-1 rounded-full px-2.5 py-1 text-[0.75rem] text-muted transition-colors hover:text-fg [&::-webkit-details-marker]:hidden"
+    aria-label={`${t.label}: ${t.shortApinex}`}
+  >
+    <span data-theme-current>{t.shortApinex}</span>
+    <svg viewBox="0 0 12 12" class="size-2.5" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <path d="m3 4.5 3 3 3-3" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+  </summary>
+  <div
+    class="absolute right-0 z-50 max-h-[60vh] w-44 overflow-y-auto rounded-xl border border-line-strong bg-surface p-1 shadow-float max-lg:bottom-full max-lg:mb-2 lg:top-full lg:mt-2"
+    role="group"
+    aria-label={t.label}
+  >
+    {options.map((option) => (
+      <button
+        type="button"
+        data-theme-value={option.value}
+        data-theme-short={option.short}
+        title={option.name}
+        aria-pressed={option.value === 'apinex' ? 'true' : 'false'}
+        class="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[0.8rem] text-muted transition-colors hover:bg-(--hover) hover:text-fg aria-pressed:bg-(--hover) aria-pressed:font-medium aria-pressed:text-fg"
+      >
+        <span>{option.name}</span>
+        <span class="text-[0.65rem] text-faint" aria-hidden="true">{option.short}</span>
+      </button>
+    ))}
+  </div>
+</details>
 
 <script>
   const flag = window as unknown as { __apinexThemeInit?: boolean }
   if (!flag.__apinexThemeInit) {
     flag.__apinexThemeInit = true
     const root = document.documentElement
+    const menus = [...document.querySelectorAll<HTMLDetailsElement>('[data-theme-menu]')]
     const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-theme-value]')]
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
     const colors: Record<string, string> = {
       apinex: '#050b0d',
       'github-dark': '#0d1117',
       'github-light': '#ffffff',
+      orbita: '#070b16',
+      dracula: '#191a21',
+      solar: '#fdf6e3',
     }
 
     const paint = (theme: string) => {
@@ -55,8 +78,19 @@ const options = [
         /* private mode: theme still applies for this visit */
       }
       if (meta && colors[theme]) meta.setAttribute('content', colors[theme])
+      let current = ''
       for (const button of buttons) {
-        button.setAttribute('aria-pressed', button.dataset.themeValue === theme ? 'true' : 'false')
+        const pressed = button.dataset.themeValue === theme
+        button.setAttribute('aria-pressed', pressed ? 'true' : 'false')
+        if (pressed) current = button.dataset.themeShort || ''
+      }
+      for (const menu of menus) {
+        const label = menu.querySelector<HTMLElement>('[data-theme-current]')
+        if (label && current) label.textContent = current
+        if (current) menu.querySelector('summary')?.setAttribute('aria-label', `${menu.dataset.themeLabel || 'Theme'}: ${current}`)
+        const hadFocus = menu.contains(document.activeElement)
+        menu.removeAttribute('open')
+        if (hadFocus) menu.querySelector('summary')?.focus()
       }
     }
 
@@ -65,6 +99,21 @@ const options = [
         if (button.dataset.themeValue) paint(button.dataset.themeValue)
       })
     }
+
+    for (const menu of menus) {
+      menu.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && menu.open) {
+          menu.open = false
+          menu.querySelector('summary')?.focus()
+        }
+      })
+    }
+
+    document.addEventListener('click', (event) => {
+      for (const menu of menus) {
+        if (menu.open && !menu.contains(event.target as Node)) menu.open = false
+      }
+    })
 
     // Sync pressed state with the theme the head script applied before paint.
     paint(root.dataset.theme || 'apinex')

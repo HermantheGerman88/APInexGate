@@ -64,7 +64,8 @@ const graph = [organization, website, ...jsonLd]
       // :root without data-theme already renders the default theme.
       try {
         var storedTheme = localStorage.getItem('apinex-theme')
-        if (storedTheme === 'apinex' || storedTheme === 'github-dark' || storedTheme === 'github-light') {
+        var themes = ['apinex', 'github-dark', 'github-light', 'orbita', 'dracula', 'solar']
+        if (themes.indexOf(storedTheme) !== -1) {
           document.documentElement.dataset.theme = storedTheme
         }
       } catch (error) {

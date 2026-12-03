@@ -26,9 +26,15 @@ export const de: Strings = {
     apinex: 'APInex dunkel',
     githubDark: 'GitHub dunkel',
     githubLight: 'GitHub hell',
+    orbita: 'Orbita',
+    dracula: 'Dracula',
+    solar: 'Solar hell',
     shortApinex: 'APInex',
     shortDark: 'Dunkel',
     shortLight: 'Hell',
+    shortOrbita: 'Orbita',
+    shortDracula: 'Dracula',
+    shortSolar: 'Solar',
   },
   footer: {
     tagline:

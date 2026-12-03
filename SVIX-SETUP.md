@@ -1,4 +1,4 @@
-# Svix einrichten — Schritt 1 + 2 (Development und Production)
+# Svix einrichten — Development erledigt, Production offen
 
 Kunden-Webhooks laufen über Svix: Der Payments-Service schickt pro Geld-Event
 genau eine Nachricht (`svix.message.create`), Svix signiert, wiederholt und
@@ -6,7 +6,14 @@ protokolliert die Zustellung. Kein Kunden-Endpoint wird je direkt vom Service
 angesprochen (`payments/src/webhooks.mjs`; fail-open: die Buchung bleibt, auch
 wenn Svix fehlschlägt).
 
-## Status (02.12.2026, Development/EU)
+## Status (03.12.2026)
+
+> **Production ist noch nicht eingerichtet.** Es gibt aktuell nur die
+> Development-App mit Test-Key (`testsk_…`, EU). Für Production braucht es
+> einen separaten `SVIX_PROD_API_KEY` und dort dieselbe App plus die fünf
+> Event-Typen; Svix kopiert sie nicht zwischen Environments. Ohne diesen Key
+> bleiben Kunden-Webhooks bewusst aus. Der Svix-Dashboard-Tab ist eingeloggt,
+> zeigt aber `Viewing Test Data` / Development.
 
 Bereits eingerichtet und serverseitig geprüft:
 
@@ -47,6 +54,11 @@ die Test-Nachricht.
    beschriftete Zeile:
    - Development/Test: `SVIX_API_KEY=testsk_…eu`
    - Production/Live: `SVIX_PROD_API_KEY=sk_…eu`
+
+   Wichtig: `SVIX_PROD_API_KEY` ist nur die Beschriftung in dieser privaten
+   Schlüsseldatei für das Provisioning-Skript. Der Payments-Container liest
+   weiterhin `SVIX_API_KEY` aus `deploy/.env.svix` — auf dem VPS steht dort
+   der Production-Key, lokal der Test-Key.
 4. Alternativ als Env var setzen: `SVIX_API_KEY='…'`.
 
 Ein abgeschnittener Key, das falsche Environment oder die falsche Region sind
@@ -156,10 +168,18 @@ zurück.
 SVIX_SERVER_URL='https://api.eu.svix.com' \
   node payments/scripts/svix-provision.mjs \
   --key-file "/pfad/zu/svix-prod.md" --app-name APInexGate \
-  --apply --env-file deploy/.env.svix
+  --apply --env-file deploy/.env.svix.prod
 ```
 
-- `deploy/.env.svix` danach auf dem VPS hinterlegen, `payments` neu starten.
+- `deploy/.env.svix.prod` ist die lokale Production-Datei und überschreibt den
+  Development-Key in `deploy/.env.svix` **nicht**. Auf dem VPS als
+  `deploy/.env.svix` ablegen (die Compose-Datei liest nur diesen Namen):
+
+  ```sh
+  scp deploy/.env.svix.prod ubuntu@host:/home/ubuntu/apinex/deploy/.env.svix
+  ```
+
+- Danach `payments` neu starten und `docker logs payments --tail 20` prüfen.
 
 ## 6. Prüfen (ohne Key auszugeben)
 
@@ -170,15 +190,20 @@ node payments/scripts/svix-provision.mjs --key-file "/pfad/zu/svix.md" --json
 # Letzte Nachrichten der App (Key aus der Datei, nie als Argument)
 node -e '
 const fs=require("fs");
-const key=fs.readFileSync(process.argv[1],"utf8").match(/^Key:\s*(\S+)/m)[1];
+const raw=fs.readFileSync(process.argv[1],"utf8");
+const key=(raw.match(/^Key:\s*(\S+)/m)||raw.match(/^SVIX_(?:PROD_)?API_KEY=(\S+)/m)||[])[1];
+if(!key) throw new Error("no Key: or SVIX_API_KEY= line in the key file");
 const app=process.env.SVIX_APP_ID;
 fetch(`https://api.eu.svix.com/api/v1/app/${app}/msg/?limit=10`,{headers:{Authorization:`Bearer ${key}`}})
   .then(r=>r.json()).then(j=>console.log((j.data||[]).map(m=>[m.id,m.eventType,m.eventId])));
 ' "/pfad/zu/svix.md"
 ```
 
-Im Dashboard: **Applications → APInexGate → Recent Messages**. Ohne Endpunkt
-steht dort `No attempts` — das ist normal und kein Fehler.
+Im Dashboard: **Applications → APInexGate → Recent Messages**, sofern der
+Dashboard-Account und die Region zum API-Key passen. Der hier eingeloggte
+Tab zeigt `Viewing Test Data`, Region/Account können abweichen (dort stand
+`My App`, nicht `APInexGate`); die API ist die maßgebliche Quelle. Ohne
+Endpunkt steht `No attempts` — das ist normal und kein Fehler.
 
 ## Troubleshooting (kurz)
 

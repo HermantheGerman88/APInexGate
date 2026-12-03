@@ -1,0 +1,48 @@
+# Example only — merge into /etc/caddy/Caddyfile, do not overwrite it.
+# Public cutover for apinex.bond with a Cloudflare Origin CA certificate.
+# Keep the existing :80 catch-all for the assistant app on 127.0.0.1:3390.
+# GLOBAL OPTIONS: Caddy allows exactly one global block, and it must be first.
+# If /etc/caddy/Caddyfile already has one, do NOT add this block; add only the
+# auto_https line to the existing block. Without it, Caddy's automatic
+# HTTP->HTTPS redirect conflicts with the :80 catch-all below.
+{
+	# We redirect :80 ourselves below, so Caddy must not add a second
+	# automatic HTTP->HTTPS redirect that would conflict with the catch-all.
+	auto_https disable_redirects
+}
+
+apinex.bond, www.apinex.bond {
+	# Cloudflare Origin CA certificate (Full (strict) at the edge).
+	# Put the files in /etc/caddy/certs and make them readable by the caddy user.
+	tls /etc/caddy/certs/apinex-origin.pem /etc/caddy/certs/apinex-origin.key
+
+	# Only enable this handle once the payments service is deployed and healthy.
+	# handle /api/payments/* {
+	# 	reverse_proxy 127.0.0.1:8090 {
+	# 		header_up X-Forwarded-For {remote_host}
+	# 		header_up X-Real-IP {remote_host}
+	# 	}
+	# }
+
+	handle {
+		reverse_proxy 127.0.0.1:8080
+	}
+}
+
+# Existing public entry point: everything that is not apinex.bond stays on the
+# assistant app. apinex.bond gets a permanent redirect to HTTPS.
+# If /etc/caddy/Caddyfile already has a :80 block, REPLACE that block with this
+# one — do not paste a second :80 block next to it.
+:80 {
+	@apinex host apinex.bond www.apinex.bond
+	handle @apinex {
+		redir https://{host}{uri} 308
+	}
+	handle {
+		encode gzip
+		reverse_proxy 127.0.0.1:3390
+		request_body {
+			max_size 512KB
+		}
+	}
+}

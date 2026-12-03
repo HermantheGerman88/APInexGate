@@ -1,10 +1,11 @@
-# Caddy-Site für apinex.bond — Stand mit Payments-Overlay.
-# Auf dem VPS nach /etc/caddy/Caddyfile kopieren (vorher sichern),
-# dann: sudo systemctl reload caddy
-# Quelle der Regel: PAYMENTS.md §3. VPS-SETUP.md §4 enthielt nur die
-# Website-Regel — ohne den /api/payments/*-Handle davor landet alles auf
-# Port 8080 und /api/payments/health antwortet 404 statt 200.
+# Payments-Referenz für den apinex.bond-Hostblock — NICHT als ganze Datei
+# über /etc/caddy/Caddyfile kopieren. Der öffentliche Cutover inklusive
+# :80-Catch-all, TLS und Origin CA steht in Caddyfile.cutover.example.
+# Diesen Hostblock nur mergen, wenn der Payments-Service läuft; ohne
+# /api/payments/* landet alles auf Port 8080 und /api/payments/health
+# antwortet 404 statt 200.
 # Prüfung der geladenen (nicht nur dieser) Config: deploy/caddy/README.md.
+# Quelle der Regel: PAYMENTS.md §3.
 apinex.bond, www.apinex.bond {
     handle /api/payments/* {
         reverse_proxy 127.0.0.1:8090 {

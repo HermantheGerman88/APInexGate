@@ -48,8 +48,8 @@
   --radius-window: 18px;
 
   --shadow-float: 0 24px 70px -20px rgb(0 0 0 / 0.75);
-  --shadow-glow: 0 0 0 1px rgb(31 220 138 / 0.35), 0 10px 40px -8px rgb(31 220 138 / 0.45);
-  --shadow-cta: 0 0 0 1px rgb(255 255 255 / 0.12), 0 18px 50px -12px rgb(31 220 138 / 0.35);
+  --shadow-glow: 0 0 0 1px color-mix(in srgb, var(--brand) 35%, transparent), 0 10px 40px -8px color-mix(in srgb, var(--brand) 45%, transparent);
+  --shadow-cta: 0 0 0 1px rgb(255 255 255 / 0.12), 0 18px 50px -12px color-mix(in srgb, var(--brand) 35%, transparent);
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -74,8 +74,8 @@
     to { transform: translate3d(2%, -2%, 0) rotate(2deg); }
   }
   @keyframes glow {
-    0%, 100% { filter: drop-shadow(0 0 6px rgb(31 220 138 / 0.5)); }
-    50% { filter: drop-shadow(0 0 16px rgb(31 220 138 / 0.9)); }
+    0%, 100% { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--brand) 50%, transparent)); }
+    50% { filter: drop-shadow(0 0 16px color-mix(in srgb, var(--brand) 90%, transparent)); }
   }
   @keyframes caret {
     0%, 50% { opacity: 1; }
@@ -91,7 +91,7 @@
   }
 }
 
-/* --- Runtime themes -------------------------------------------------------
+/* --- Runtime themes (six) --------------------------------------------------
    :root with no data-theme is APInex dark, so server-rendered HTML already
    matches the default before any script runs (no flash). */
 :root,
@@ -138,7 +138,7 @@
   --line-strong: rgb(240 246 252 / 0.18);
   --fg: #f0f6fc;
   --muted: #9198a1;
-  --faint: #656c76;
+  --faint: #7d8590;
   --brand: #238636;
   --brand-deep: #1f6feb;
   --brand-text: #4493f8;
@@ -170,7 +170,7 @@
   --line-strong: #b6c0cb;
   --fg: #1f2328;
   --muted: #59636e;
-  --faint: #818b98;
+  --faint: #6e7781;
   --brand: #1f883d;
   --brand-deep: #1a7f37;
   --brand-text: #0969da;
@@ -189,6 +189,105 @@
   --sel-fg: #1f2328;
   --grad-stage: linear-gradient(95deg, #59636e 0%, #1f2328 45%, #1f2328 60%, #59636e 100%);
   --grad-mint: linear-gradient(100deg, #1a7f37 0%, #1f883d 50%, #4ac26b 100%);
+}
+
+/* Orbita: deep-space navy with violet and cyan — the orbital theme. */
+:root[data-theme='orbita'] {
+  color-scheme: dark;
+  --bg: #070b16;
+  --surface: #0d1224;
+  --surface-2: #121a30;
+  --raised: #1a2440;
+  --chip: #222d4d;
+  --line: rgb(160 190 255 / 0.1);
+  --line-strong: rgb(160 190 255 / 0.2);
+  --fg: #eef2ff;
+  --muted: #a3aec9;
+  --faint: #7d89a8;
+  --brand: #7c5cff;
+  --brand-deep: #4c3bb3;
+  --brand-text: #b3a5ff;
+  --on-brand: #0b0620;
+  --teal: #22d3ee;
+  --amber: #fbbf24;
+  --danger: #fb7185;
+  --danger-fill: #be123c;
+  --info: #38bdf8;
+  --hover: rgb(255 255 255 / 0.06);
+  --win: #050814;
+  --code-bg: rgb(160 190 255 / 0.08);
+  --code-fg: #dbe4ff;
+  --pre-bg: #050814;
+  --pre-fg: #dbe4ff;
+  --sel-fg: #ffffff;
+  --grad-stage: linear-gradient(95deg, #8b93b8 0%, #eef2ff 45%, #eef2ff 60%, #8b93b8 100%);
+  --grad-mint: linear-gradient(100deg, #e0e7ff 0%, #b3a5ff 45%, #22d3ee 100%);
+}
+
+/* Dracula: the familiar purple, pink and cyan palette. */
+:root[data-theme='dracula'] {
+  color-scheme: dark;
+  --bg: #191a21;
+  --surface: #21222c;
+  --surface-2: #282a36;
+  --raised: #343746;
+  --chip: #44475a;
+  --line: rgb(248 248 242 / 0.1);
+  --line-strong: rgb(248 248 242 / 0.2);
+  --fg: #f8f8f2;
+  --muted: #b8b9c8;
+  --faint: #8f91a8;
+  --brand: #ff79c6;
+  --brand-deep: #bd93f9;
+  --brand-text: #ff92d0;
+  --on-brand: #1a0b16;
+  --teal: #8be9fd;
+  --amber: #f1fa8c;
+  --danger: #ff5555;
+  --danger-fill: #b3261e;
+  --info: #8be9fd;
+  --hover: rgb(248 248 242 / 0.06);
+  --win: #16171e;
+  --code-bg: rgb(248 248 242 / 0.08);
+  --code-fg: #f8f8f2;
+  --pre-bg: #16171e;
+  --pre-fg: #f8f8f2;
+  --sel-fg: #191a21;
+  --grad-stage: linear-gradient(95deg, #8f91a8 0%, #f8f8f2 45%, #f8f8f2 60%, #8f91a8 100%);
+  --grad-mint: linear-gradient(100deg, #f8f8f2 0%, #ff79c6 45%, #8be9fd 100%);
+}
+
+/* Solar: a warm light palette with amber and teal. */
+:root[data-theme='solar'] {
+  color-scheme: light;
+  --bg: #fdf6e3;
+  --surface: #f5eeda;
+  --surface-2: #eee8d5;
+  --raised: #e6dfc8;
+  --chip: #ddd6c1;
+  --line: #d8d0b8;
+  --line-strong: #c2b99e;
+  --fg: #073642;
+  --muted: #586e75;
+  --faint: #586e75;
+  --brand: #b58900;
+  --brand-deep: #cb4b16;
+  --brand-text: #8a6500;
+  --on-brand: #1a1200;
+  --teal: #2aa198;
+  --amber: #b58900;
+  --danger: #dc322f;
+  --danger-fill: #b3261e;
+  --info: #268bd2;
+  --hover: rgb(7 54 66 / 0.06);
+  --win: #fdf6e3;
+  --code-bg: #eee8d5;
+  --code-fg: #073642;
+  --pre-bg: #f5eeda;
+  --pre-fg: #073642;
+  --sel-fg: #073642;
+  --grad-stage: linear-gradient(95deg, #657b83 0%, #073642 45%, #073642 60%, #657b83 100%);
+  --grad-mint: linear-gradient(100deg, #b58900 0%, #cb4b16 50%, #2aa198 100%);
 }
 
 @layer base {
@@ -221,7 +320,7 @@
     overflow-x: clip;
   }
   ::selection {
-    background: rgb(31 220 138 / 0.32);
+    background: color-mix(in srgb, var(--brand) 32%, transparent);
     color: var(--sel-fg);
   }
   button,
@@ -239,7 +338,7 @@
   }
   :focus-visible,
   [data-force='focus'] {
-    outline: 2px solid rgb(69 232 160 / 0.85);
+    outline: 2px solid var(--brand-text);
     outline-offset: 2px;
   }
   @media (prefers-reduced-motion: reduce) {
@@ -302,8 +401,8 @@
 
 @utility grid-lines {
   background-image:
-    linear-gradient(to right, rgb(190 255 230 / 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(190 255 230 / 0.045) 1px, transparent 1px);
+    linear-gradient(to right, color-mix(in srgb, var(--brand) 4.5%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--brand) 4.5%, transparent) 1px, transparent 1px);
   background-size: 56px 56px;
   mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 30%, transparent 100%);
 }
@@ -334,7 +433,7 @@
     box-shadow: var(--shadow-cta);
   }
   .btn-primary:hover {
-    background: #43e9a2;
+    background: color-mix(in srgb, var(--color-brand) 88%, white);
   }
   .btn-secondary {
     border: 1px solid var(--color-line-strong);
@@ -404,7 +503,7 @@
     color: var(--color-faint);
   }
   .input:hover {
-    border-color: rgb(190 255 230 / 0.24);
+    border-color: color-mix(in srgb, var(--color-brand) 30%, transparent);
   }
   .money {
     font-family: var(--font-mono);
@@ -428,12 +527,16 @@
   font-family: inherit;
 }
 [data-theme='apinex'] .shiki,
-[data-theme='github-dark'] .shiki {
+[data-theme='github-dark'] .shiki,
+[data-theme='orbita'] .shiki,
+[data-theme='dracula'] .shiki {
   background-color: var(--shiki-dark-bg) !important;
   color: var(--shiki-dark);
 }
 [data-theme='apinex'] .shiki span,
-[data-theme='github-dark'] .shiki span {
+[data-theme='github-dark'] .shiki span,
+[data-theme='orbita'] .shiki span,
+[data-theme='dracula'] .shiki span {
   color: var(--shiki-dark) !important;
 }
 :root:not([data-theme]) .shiki,
@@ -445,7 +548,7 @@
 }
 .scrollbar-thin {
   scrollbar-width: thin;
-  scrollbar-color: rgb(190 255 230 / 0.15) transparent;
+  scrollbar-color: color-mix(in srgb, var(--brand) 15%, transparent) transparent;
 }
 
 /* --- Documentation prose -------------------------------------------------
@@ -487,7 +590,7 @@
 .doc-prose a {
   color: var(--color-brand-text);
   text-decoration: underline;
-  text-decoration-color: rgb(31 220 138 / 0.35);
+  text-decoration-color: color-mix(in srgb, var(--brand) 35%, transparent);
   text-underline-offset: 3px;
 }
 .doc-prose a:hover {

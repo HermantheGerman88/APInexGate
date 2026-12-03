@@ -27,9 +27,15 @@ export const en = {
     apinex: 'APInex dark',
     githubDark: 'GitHub dark',
     githubLight: 'GitHub light',
+    orbita: 'Orbita',
+    dracula: 'Dracula',
+    solar: 'Solar light',
     shortApinex: 'APInex',
     shortDark: 'Dark',
     shortLight: 'Light',
+    shortOrbita: 'Orbita',
+    shortDracula: 'Dracula',
+    shortSolar: 'Solar',
   },
   footer: {
     tagline:
