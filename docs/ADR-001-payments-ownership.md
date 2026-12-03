@@ -92,7 +92,7 @@ Die integrierte Abrechnung ist der bessere **Eigentümer**, weil sie die echten 
 - **Den Payments-Svix-Dispatcher**: `payments/src/webhooks.mjs`, `webhooks`/`svix-config`-Tests; die Gate-Svix-Integration (`server/svix.ts`, `SVIX_API_KEY`/`SVIX_APP_ID`) bleibt.
 - **Den zweiten Ops-Stack**: Compose-Overlay, Adminer, Postgres-Backup/Cron, Metrics, Reaper, Ledger-Check, Boot/Migrate; `PAYMENTS_API_TOKEN`, `PAYMENTS_PORT`, `DATABASE_URL`; `DISCORD_OPS_WEBHOOK_URL` entscheiden. Nur DB-/Token-/Port-/Ops-Keys entfallen — Provider-/Checkout-Keys wandern ins Gate, `SVIX_*` bleiben.
 - **Den nginx-Sonderweg** `/api/payments/` und den `WITH_PAYMENTS`-Zweig in `deploy.sh`, sobald der Service weg ist. Das Gate braucht stattdessen seinen eigenen Deploy-Schritt (heute TODO in `docs/03-server-cloud.md`).
-Die **202 Tests** der Payments-Suite sind kein Portkriterium; portiert wird die Provider-/Reconciliation-Capability, der Rest geht mit dem Service:
+Die **203 Tests** der Payments-Suite sind kein Portkriterium; portiert wird die Provider-/Reconciliation-Capability, der Rest geht mit dem Service:
 
 | Capability | Aktion | Dateien / Tests / Env |
 |---|---|---|
@@ -154,4 +154,4 @@ Die **202 Tests** der Payments-Suite sind kein Portkriterium; portiert wird die 
 
 **Inventur-Grenze:** Die Zahlen gelten für den Top-Level-Baum. Der ignorierte `apinex-website/`-Checkout (45 MB, eigenes Git-Repo, 20 Root-MDs, eigenes `payments/`) ist eine zweite alte Kopie und nicht in den 9.367 LOC/21 MDs enthalten. Vor dem Aufräumen `git -C apinex-website status` prüfen, uncommitted Änderungen archivieren; nicht blind löschen.
 
-**Verifikationsgrenze:** Die Geldpfad-Aussagen sind aus Code und Tests abgeleitet (Payments-Suite 202/202, Docs-Drift grün). Eine echte Produktionszahlung mit Gate + Postgres + `/credit` wurde nicht ausgeführt; der Live-Beweis bleibt offen.
+**Verifikationsgrenze:** Die Geldpfad-Aussagen sind aus Code und Tests abgeleitet (Payments-Suite 203/203, Docs-Drift grün). Eine echte Produktionszahlung mit Gate + Postgres + `/credit` wurde nicht ausgeführt; der Live-Beweis bleibt offen.

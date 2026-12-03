@@ -78,9 +78,9 @@ in der lokalen Podman-Maschine. VPS-Deploy ausgeführt (N5); die öffentliche Do
   (Docker 29.1.3, Image aus `f9f976c`, Checkout `main`); `apinex-site-1` healthy, 13 Routen 200,
   unbekannt 404, Smoke **43/43**, ~3 MiB RAM.
 - `npm run ci`: Exit 0, **0 Lint-Warnungen**, 231 Seiten, 0 `Unsupported`,
-  native 272/274 (2 skipped), Payments **202/202**.
+  native 272/274 (2 skipped), Payments **203/203**.
 - `npm run typecheck` + `npm run build:server`: 0 Fehler.
-- Payments-Suite: **202/202** (9 neue Provisioning-/Region-Tests).
+- Payments-Suite: **203/203** (9 neue Provisioning-/Region-Tests).
 - `tests/userSession.test.ts`: **6/6** (einzeln; parallel kollidieren zwei
   Testserver auf demselben Port — Test-Infrastruktur, nicht Produktcode).
 - Svix EU: App `APInexGate` + 5 Event-Typen + **eine** Test-Nachricht,
