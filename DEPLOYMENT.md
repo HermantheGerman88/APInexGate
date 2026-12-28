@@ -3,7 +3,8 @@
 Stand: 02.12.2026. Der Standard-Deploy der statischen Site auf den VPS.
 Voraussetzung: `VPS-CHECK.md` ist grün (einmalig: `VPS-SETUP.md`). Störungen:
 `TROUBLESHOOTING.md`. Hosting-Alternativen ohne VPS: `DEPLOY-GUIDE.md` §3.
-Bereitschafts-Übersicht: `DEPLOY-READY.md`.
+Bereitschafts-Übersicht: `DEPLOY-READY.md`. Welcher Host was ausliefert:
+`DEPLOYMENT-MAP.md`.
 
 ## 1. Normaler Deploy (Basis-Site)
 
