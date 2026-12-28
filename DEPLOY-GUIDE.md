@@ -3,6 +3,7 @@
 Stand: 02.12.2026. Die Site ist ein statischer Astro-Build (`dist/`).
 Zwei Wege führen live: **eigener VPS mit Docker/nginx** oder
 **Static-Hoster** (Cloudflare Pages, Netlify, Vercel, GitHub Pages).
+Welcher Host was ausliefert, steht in `DEPLOYMENT-MAP.md`.
 Code-Review-Befunde stehen in `REVIEW.md`, Deploy-Bereitschaft in
 `DEPLOY-READY.md` (6 Infos, die vor dem VPS-Deploy noch fehlen: Host/IP,
 SSH-Zugang, Domain/DNS, Ports/Firewall/TLS, Build-Args, Secrets).
