@@ -86,7 +86,9 @@ export function checkFreshness(checks = DEFAULT_CHECKS, now = Date.now()) {
     } catch {
       return { name, path, ok: false, reason: 'missing' }
     }
-    const ageMs = now - mtimeMs
+    // mtimeMs is a float in Node (sub-millisecond precision); round so ages are
+    // whole milliseconds and comparisons/assertions are deterministic.
+    const ageMs = Math.round(now - mtimeMs)
     return ageMs <= maxAgeMs
       ? { name, path, ok: true, ageMs }
       : { name, path, ok: false, reason: 'stale', ageMs }
